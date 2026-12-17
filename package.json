@@ -1,0 +1,46 @@
+{
+  "name": "stefan-photo-map",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "tsx scripts/generate-photos.ts && next dev",
+    "build": "tsx scripts/generate-photos.ts && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "photos:generate": "tsx scripts/generate-photos.ts",
+    "photos:optimize": "tsx scripts/optimize-sources.ts",
+    "photos:check": "tsx scripts/generate-photos.ts --check",
+    "photos:prune": "tsx scripts/generate-photos.ts --prune",
+    "photos:test": "tsx scripts/test-incremental.ts",
+    "layout:test": "tsx scripts/test-layout.ts",
+    "camera:test": "tsx scripts/test-camera.ts"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@use-gesture/react": "^10.3.1",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "^0.187.0",
+    "yet-another-react-lightbox": "^3.33.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "exifr": "^7.1.3",
+    "sharp": "^0.35.5",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { photos } from "@/data/photos";
+import {
+  cameraExif,
+  compactExif,
+  formatDimensions,
+} from "@/lib/atlas/format";
+
+export const metadata: Metadata = {
+  title: "Index",
+  description:
+    "The complete photographic index of Stefan Nasturas, in chronological order.",
+  alternates: {
+    canonical: "/grid/",
+  },
+};
+
+const sizes = "(min-width: 1480px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+
+export default function GridPage() {
+  return (
+    <main className="grid-shell">
+      <header className="grid-header">
+        <div>
+          <p>Stefan Nasturas / Photography</p>
+          <h1>Index</h1>
+        </div>
+        <Link href="/">Atlas ↑</Link>
+      </header>
+
+      {photos.length === 0 ? (
+        <div className="px-6 py-24 text-sm text-paper/50">
+          No photographs are available yet.
+        </div>
+      ) : (
+        <div className="grid-columns">
+          {photos.map((photo) => (
+            <figure key={photo.id} id={photo.id} className="grid-item">
+              <a
+                href={photo.sources.full}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open ${photo.alt} at full size`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.sources.medium}
+                  srcSet={[
+                    `${photo.sources.thumb} ${Math.min(256, photo.width)}w`,
+                    `${photo.sources.medium} ${Math.min(768, photo.width)}w`,
+                    `${photo.sources.large} ${Math.min(1536, photo.width)}w`,
+                    `${photo.sources.full} ${photo.width}w`,
+                  ].join(", ")}
+                  sizes={sizes}
+                  width={photo.width}
+                  height={photo.height}
+                  alt={photo.alt}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+              <figcaption className="grid-caption">
+                <strong>{photo.dateLabel}</strong>
+                <span>
+                  {cameraExif(photo) || "Camera unknown"}
+                  {compactExif(photo) ? ` · ${compactExif(photo)}` : ""}
+                  {` · ${formatDimensions(photo.width, photo.height)}`}
+                </span>
+                <Link
+                  href={`/photo/${photo.id}/`}
+                  className="grid-permalink"
+                  aria-label={`Open details for ${photo.alt}`}
+                >
+                  Details
+                </Link>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+
+      <footer className="grid-footer">
+        {photos.length} {photos.length === 1 ? "frame" : "frames"} ·{" "}
+        <Link href="/" className="transition-colors hover:text-brass">
+          Return to the atlas
+        </Link>
+      </footer>
+    </main>
+  );
+}
