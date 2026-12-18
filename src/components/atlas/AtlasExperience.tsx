@@ -119,7 +119,7 @@ export function AtlasExperience({ layout }: Props) {
   const [canvasMounted, setCanvasMounted] = useState(false);
   const [posterVisible, setPosterVisible] = useState(true);
   const [hintVisible, setHintVisible] = useState(true);
-  const [hoveredPhoto, setHoveredPhoto] = useState<LayoutPhoto | null>(null);
+  const hoverAnnounceRef = useRef<HTMLDivElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState(-1);
   const [timelineSelection, setTimelineSelection] = useState<{
     scale: TimelineScale;
@@ -220,12 +220,22 @@ export function AtlasExperience({ layout }: Props) {
     setHintVisible(false);
   }, []);
 
+  const handleHoverPhoto = useCallback((photo: LayoutPhoto | null) => {
+    const element = hoverAnnounceRef.current;
+    if (!element) return;
+    element.textContent = photo
+      ? `${photo.dateLabel}. ${cameraExif(photo) || ""}. ${fullExif(photo) || ""}.`
+      : "";
+  }, []);
+
   const handleOpenPhoto = useCallback(
     (photo: LayoutPhoto) => {
       const index = photos.findIndex((item) => item.id === photo.id);
       if (index < 0) return;
       setLightboxIndex(index);
-      setHoveredPhoto(null);
+      if (hoverAnnounceRef.current) {
+        hoverAnnounceRef.current.textContent = "";
+      }
       updateHash(index, "push");
     },
     [photos, updateHash],
@@ -272,7 +282,6 @@ export function AtlasExperience({ layout }: Props) {
   }, []);
 
   const lightboxOpen = lightboxIndex >= 0;
-  const hovered = hoveredPhoto;
 
   return (
     <div className="atlas-root">
@@ -311,7 +320,7 @@ export function AtlasExperience({ layout }: Props) {
             paused={lightboxOpen}
             onReady={handleReady}
             onOpenPhoto={handleOpenPhoto}
-            onHoverPhoto={setHoveredPhoto}
+            onHoverPhoto={handleHoverPhoto}
             onFirstInteraction={handleFirstInteraction}
             onError={() => setCanvasFailed(true)}
           />
@@ -453,11 +462,11 @@ export function AtlasExperience({ layout }: Props) {
         onView={handleViewLightbox}
       />
 
-      <div className="sr-only" aria-live="polite">
-        {hovered
-          ? `${hovered.dateLabel}. ${cameraExif(hovered) || ""}. ${fullExif(hovered) || ""}.`
-          : ""}
-      </div>
+      <div
+        ref={hoverAnnounceRef}
+        className="sr-only"
+        aria-live="polite"
+      />
     </div>
   );
 }

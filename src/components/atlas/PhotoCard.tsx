@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { LayoutPhoto } from "@/types/photo";
@@ -97,7 +97,7 @@ type TextureState = {
   request: number;
 };
 
-export function PhotoCard({
+export const PhotoCard = memo(function PhotoCard({
   photo,
   suppressClickRef,
   onWake,
@@ -115,8 +115,9 @@ export function PhotoCard({
     request: 0,
   });
   const fadeRef = useRef(1);
-  const frameRef = useRef(0);
-  const offscreenRef = useRef(0);
+  // Start at 4 so the first frame performs the visibility check immediately.
+  const frameRef = useRef(4);
+  const offscreenSinceRef = useRef(0);
   const disposedRef = useRef(false);
 
   const { camera, size, gl, invalidate } = useThree();
@@ -196,27 +197,45 @@ export function PhotoCard({
     if (disposedRef.current) return;
 
     const isHovered = hoveredRef.current;
-    const hoverTarget = isHovered ? 1 : 0;
-    const hoverSmoothing = 1 - Math.exp(-12 * delta);
-    uniforms.uHover.value +=
-      (hoverTarget - uniforms.uHover.value) * hoverSmoothing;
+    const currentHover = uniforms.uHover.value;
+    const currentScale = groupRef.current?.scale.x ?? 1;
+    const hoverActive =
+      isHovered ||
+      currentHover > 0.001 ||
+      Math.abs(currentScale - 1) > 0.001;
 
-    if (meshRef.current) {
-      meshRef.current.renderOrder = isHovered ? 2 : 0;
-    }
+    if (hoverActive) {
+      const hoverTarget = isHovered ? 1 : 0;
+      const hoverSmoothing = 1 - Math.exp(-12 * delta);
+      const nextHover =
+        hoverTarget === 0 && currentHover < 0.002
+          ? 0
+          : currentHover + (hoverTarget - currentHover) * hoverSmoothing;
+      uniforms.uHover.value = nextHover;
 
-    if (groupRef.current) {
-      const targetScale = 1 + hoverTarget * 0.055;
-      const scaleSmoothing = 1 - Math.exp(-11 * delta);
-      groupRef.current.scale.x +=
-        (targetScale - groupRef.current.scale.x) * scaleSmoothing;
-      groupRef.current.scale.y = groupRef.current.scale.x;
+      if (meshRef.current) {
+        meshRef.current.renderOrder =
+          isHovered || nextHover > 0.01 ? 2 : 0;
+      }
 
-      if (
-        Math.abs(hoverTarget - uniforms.uHover.value) > 0.001 ||
-        Math.abs(targetScale - groupRef.current.scale.x) > 0.001
-      ) {
-        invalidate();
+      if (groupRef.current) {
+        const targetScale = isHovered ? 1.055 : 1;
+        const scaleSmoothing = 1 - Math.exp(-11 * delta);
+        const nextScale =
+          groupRef.current.scale.x +
+          (targetScale - groupRef.current.scale.x) * scaleSmoothing;
+        groupRef.current.scale.x =
+          Math.abs(targetScale - nextScale) < 0.0005
+            ? targetScale
+            : nextScale;
+        groupRef.current.scale.y = groupRef.current.scale.x;
+
+        if (
+          Math.abs(hoverTarget - nextHover) > 0.001 ||
+          Math.abs(targetScale - groupRef.current.scale.x) > 0.0005
+        ) {
+          invalidate();
+        }
       }
     }
 
@@ -240,15 +259,20 @@ export function PhotoCard({
       centerY + photo.h / 2 > camera.position.y - halfViewportHeight - 160 &&
       centerY - photo.h / 2 < camera.position.y + halfViewportHeight + 160;
 
-    if (!inView) {
-      offscreenRef.current += 1;
+    if (meshRef.current) {
+      meshRef.current.visible = inView;
+    }
 
-      // Release GPU textures that have been offscreen for a while. The card
+    if (!inView) {
+      const now = performance.now();
+      if (offscreenSinceRef.current === 0) offscreenSinceRef.current = now;
+
+      // Release GPU textures that have been offscreen for a moment. The card
       // falls back to its dominant color and reloads the correct tier when it
       // re-enters the viewport.
       const current = textureState.current;
       if (
-        offscreenRef.current > 18 &&
+        now - offscreenSinceRef.current > 900 &&
         (current.boundTier !== null || current.pendingTier !== null)
       ) {
         current.request += 1;
@@ -266,7 +290,7 @@ export function PhotoCard({
       return;
     }
 
-    offscreenRef.current = 0;
+    offscreenSinceRef.current = 0;
 
     const dpr = Math.min(2, gl.getPixelRatio());
     const needed = photo.w * zoom * dpr;
@@ -358,4 +382,4 @@ export function PhotoCard({
       />
     </group>
   );
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGesture } from "@use-gesture/react";
 import * as THREE from "three";
@@ -174,7 +174,7 @@ type SceneProps = {
   onHoverPhoto: (photo: LayoutPhoto | null) => void;
 };
 
-function Scene({
+const Scene = memo(function Scene({
   cameraState,
   layout,
   compact,
@@ -207,7 +207,7 @@ function Scene({
       ))}
     </>
   );
-}
+});
 
 export default function AtlasCanvas({
   layout,
@@ -252,7 +252,7 @@ export default function AtlasCanvas({
     idleTimerRef.current = window.setTimeout(() => {
       idleTimerRef.current = null;
       setActive(false);
-    }, 1800);
+    }, 1200);
   }, []);
 
   useEffect(() => {
@@ -553,7 +553,7 @@ export default function AtlasCanvas({
     >
       <Canvas
         orthographic
-        dpr={[1, 2]}
+        dpr={compact ? [1, 1.5] : [1, 2]}
         frameloop={paused || hidden ? "never" : active ? "always" : "demand"}
         camera={{
           position: [0, 0, 1000],
