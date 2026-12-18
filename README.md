@@ -9,6 +9,7 @@ Built with Next.js, React Three Fiber, Tailwind CSS, Sharp, and exifr.
 - Next.js 16 (App Router, static export)
 - React 19 + React Three Fiber + Three.js
 - Tailwind CSS 4
+- Instrument Serif for titles and Geist for metadata via `next/font`
 - `yet-another-react-lightbox` for the full-screen viewer
 - Sharp + exifr for the image pipeline
 - Vercel for hosting (automatic deploys from `main`)

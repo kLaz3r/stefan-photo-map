@@ -7,8 +7,8 @@
   --color-muted: #9a9285;
   --color-brass: #c99a5b;
   --color-line: rgba(242, 237, 228, 0.14);
-  --font-sans: var(--font-manrope);
-  --font-serif: var(--font-instrument-serif);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
 }
 
 :root {
