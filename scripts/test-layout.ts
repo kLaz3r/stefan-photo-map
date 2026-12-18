@@ -39,13 +39,21 @@ for (const chapter of layout.chapters) {
 
   const expectedWidth =
     chapter.columns * ATLAS_METRICS.COLUMN_WIDTH +
-    (chapter.columns - 1) * ATLAS_METRICS.COLUMN_GAP;
+    (chapter.columns - 1) * chapter.columnGap;
   assert.equal(chapter.width, expectedWidth);
+  assert.ok(chapter.photoGap >= 26 && chapter.photoGap <= 52);
+  assert.ok(chapter.columnGap >= 30 && chapter.columnGap <= 52);
 
   for (const photo of chapter.photos) {
     assert.ok(photo.w > 0 && photo.h > 0);
     assert.ok(photo.x >= chapter.x);
     assert.ok(photo.x + photo.w <= chapter.x + chapter.width + 0.001);
+  }
+
+  if (chapter.month !== null) {
+    for (const photo of chapter.photos) {
+      assert.equal(photo.date?.slice(0, 7), `${chapter.year}-${String(chapter.month).padStart(2, "0")}`, `Chapter ${chapter.label} mixes months`);
+    }
   }
 }
 

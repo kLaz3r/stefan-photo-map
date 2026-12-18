@@ -1070,6 +1070,7 @@ a:focus-visible,
   overflow: hidden;
   border-radius: 0;
   background: var(--surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
 }
 
 .grid-item img {
@@ -1202,6 +1203,7 @@ a:focus-visible,
   overflow: hidden;
   border-radius: 0;
   background: var(--surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
 }
 
 .photo-figure img {

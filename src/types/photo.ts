@@ -67,12 +67,15 @@ export type LayoutPhoto = Photo & {
 
 export type AtlasChapter = {
   year: number | null;
+  month: number | null;
   label: string;
   x: number;
   y: number;
   width: number;
   height: number;
   columns: number;
+  photoGap: number;
+  columnGap: number;
   photos: LayoutPhoto[];
   startIndex: number;
   endIndex: number;

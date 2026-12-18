@@ -54,9 +54,10 @@ const fragmentShader = /* glsl */ `
     float d = sdRoundBox(p, halfSize, uRadius);
     float aa = max(fwidth(d), 0.001);
 
-    vec2 shadowPoint = p + vec2(0.0, uShadowBlur * 0.38);
+    vec2 shadowPoint = p + vec2(0.0, uShadowBlur * 0.42);
     float shadowDistance = sdRoundBox(shadowPoint, halfSize, uRadius);
     float shadow = (1.0 - smoothstep(-uShadowBlur, uShadowBlur, shadowDistance)) * uShadowOpacity;
+    shadow *= mix(1.0, 1.3, uHover);
 
     float cardMask = 1.0 - smoothstep(-aa, aa, d);
     vec2 imageUv = (p / uImageSize) + 0.5;
@@ -104,6 +105,7 @@ export function PhotoCard({
   onHover,
 }: PhotoCardProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
   const hoveredRef = useRef(false);
   const textureState = useRef<TextureState>({
     texture: null,
@@ -134,8 +136,8 @@ export function PhotoCard({
       uPlaneSize: { value: new THREE.Vector2(planeWidth, planeHeight) },
       uRadius: { value: 6.5 },
       uBorder: { value: 1.5 },
-      uShadowBlur: { value: 10 },
-      uShadowOpacity: { value: 0.26 },
+      uShadowBlur: { value: 12 },
+      uShadowOpacity: { value: 0.3 },
       uOpacity: { value: 1 },
       uHasTexture: { value: 0 },
       uHover: { value: 0 },
@@ -195,17 +197,23 @@ export function PhotoCard({
 
     const isHovered = hoveredRef.current;
     const hoverTarget = isHovered ? 1 : 0;
-    const previousHover = uniforms.uHover.value;
-    uniforms.uHover.value += (hoverTarget - uniforms.uHover.value) * 0.16;
+    const hoverSmoothing = 1 - Math.exp(-12 * delta);
+    uniforms.uHover.value +=
+      (hoverTarget - uniforms.uHover.value) * hoverSmoothing;
+
+    if (meshRef.current) {
+      meshRef.current.renderOrder = isHovered ? 2 : 0;
+    }
 
     if (groupRef.current) {
-      const targetScale = 1 + hoverTarget * 0.012;
+      const targetScale = 1 + hoverTarget * 0.055;
+      const scaleSmoothing = 1 - Math.exp(-11 * delta);
       groupRef.current.scale.x +=
-        (targetScale - groupRef.current.scale.x) * 0.13;
+        (targetScale - groupRef.current.scale.x) * scaleSmoothing;
       groupRef.current.scale.y = groupRef.current.scale.x;
 
       if (
-        Math.abs(hoverTarget - previousHover) > 0.001 ||
+        Math.abs(hoverTarget - uniforms.uHover.value) > 0.001 ||
         Math.abs(targetScale - groupRef.current.scale.x) > 0.001
       ) {
         invalidate();
@@ -328,6 +336,7 @@ export function PhotoCard({
       position={[photo.x + photo.w / 2, -(photo.y + photo.h / 2), 0]}
     >
       <mesh
+        ref={meshRef}
         geometry={geometry}
         material={material}
         onClick={handleOpen}

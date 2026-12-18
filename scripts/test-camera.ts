@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import {
+  advanceCameraInertia,
   clampCameraToLayout,
   createCameraState,
   fitAllCamera,
   focusPhotosCamera,
+  stopCameraInertia,
   zoomAtScreenPoint,
 } from "../src/lib/atlas/camera";
 import type { AtlasLayout } from "../src/types/photo";
@@ -136,6 +138,31 @@ function makeCamera() {
   assert.equal(camera.targetX, 999);
   assert.equal(camera.targetY, -999);
   assert.equal(camera.targetZoom, 0.5);
+}
+
+{
+  const camera = makeCamera();
+  camera.targetX = 1800;
+  camera.targetY = -1200;
+  camera.velocityX = 600;
+  camera.velocityY = -300;
+
+  assert.equal(advanceCameraInertia(camera, layout, 0.016), true);
+  assert.ok(camera.targetX > 1800);
+  assert.ok(camera.targetY < -1200);
+  assert.ok(Math.hypot(camera.velocityX, camera.velocityY) < Math.hypot(600, -300));
+
+  const pausedX = camera.targetX;
+  const pausedY = camera.targetY;
+  camera.panning = true;
+  assert.equal(advanceCameraInertia(camera, layout, 0.016), false);
+  assert.equal(camera.targetX, pausedX);
+  assert.equal(camera.targetY, pausedY);
+
+  stopCameraInertia(camera);
+  assert.equal(camera.panning, false);
+  assert.equal(camera.velocityX, 0);
+  assert.equal(camera.velocityY, 0);
 }
 
 console.log("Atlas camera: all checks passed.");

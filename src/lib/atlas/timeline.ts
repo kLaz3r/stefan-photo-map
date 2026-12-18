@@ -16,7 +16,7 @@ export type AtlasTimeline = Record<TimelineScale, TimelineEntry[]>;
 
 export type TimelinePhoto = Pick<Photo, "id" | "date" | "file">;
 
-const MONTH_NAMES = [
+export const MONTH_NAMES = [
   "Jan",
   "Feb",
   "Mar",

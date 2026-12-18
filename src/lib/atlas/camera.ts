@@ -26,6 +26,9 @@ export type CameraState = {
   targetX: number;
   targetY: number;
   targetZoom: number;
+  panning: boolean;
+  velocityX: number;
+  velocityY: number;
   minZoom: number;
   maxZoom: number;
   viewWidth: number;
@@ -34,6 +37,10 @@ export type CameraState = {
 };
 
 export const CAMERA_MAX_ZOOM = 6;
+export const CAMERA_POSITION_DAMPING = 8.5;
+export const CAMERA_ZOOM_DAMPING = 6.5;
+export const CAMERA_INERTIA_DECAY = 5.5;
+const CAMERA_MIN_INERTIA_SPEED = 0.02;
 
 export function createCameraState(): CameraState {
   return {
@@ -43,12 +50,63 @@ export function createCameraState(): CameraState {
     targetX: 0,
     targetY: 0,
     targetZoom: 0.2,
+    panning: false,
+    velocityX: 0,
+    velocityY: 0,
     minZoom: 0.05,
     maxZoom: CAMERA_MAX_ZOOM,
     viewWidth: 0,
     viewHeight: 0,
     initialized: false,
   };
+}
+
+export function stopCameraInertia(camera: CameraState) {
+  camera.panning = false;
+  camera.velocityX = 0;
+  camera.velocityY = 0;
+}
+
+/**
+ * Advance pan inertia after a drag ends. Velocities are in world units per
+ * second; returns true while the camera is still gliding.
+ */
+export function advanceCameraInertia(
+  camera: CameraState,
+  layout: AtlasLayout,
+  deltaSeconds: number,
+) {
+  if (camera.panning) return false;
+
+  const speed = Math.hypot(camera.velocityX, camera.velocityY);
+  if (speed < CAMERA_MIN_INERTIA_SPEED) {
+    if (speed > 0) stopCameraInertia(camera);
+    return false;
+  }
+
+  const dt = Math.min(Math.max(deltaSeconds, 0), 0.05);
+  if (dt <= 0) return true;
+
+  const previousX = camera.targetX;
+  const previousY = camera.targetY;
+  camera.targetX += camera.velocityX * dt;
+  camera.targetY += camera.velocityY * dt;
+
+  const decay = Math.exp(-CAMERA_INERTIA_DECAY * dt);
+  camera.velocityX *= decay;
+  camera.velocityY *= decay;
+
+  clampCameraToLayout(camera, layout);
+
+  if (Math.abs(camera.targetX - previousX) < 0.0001) camera.velocityX = 0;
+  if (Math.abs(camera.targetY - previousY) < 0.0001) camera.velocityY = 0;
+
+  if (Math.hypot(camera.velocityX, camera.velocityY) < CAMERA_MIN_INERTIA_SPEED) {
+    stopCameraInertia(camera);
+    return false;
+  }
+
+  return true;
 }
 
 export function clamp(value: number, min: number, max: number) {
@@ -133,6 +191,7 @@ export function setTargetFromBounds(
   maxZoom = 1.4,
 ) {
   if (camera.viewWidth <= 1 || camera.viewHeight <= 1) return;
+  stopCameraInertia(camera);
 
   const zoom = clamp(
     fitZoom(
@@ -370,6 +429,7 @@ export function zoomAtScreenPoint(
     camera.maxZoom,
   );
   if (newZoom === camera.targetZoom) return;
+  stopCameraInertia(camera);
 
   const offsetX = screenX - camera.viewWidth / 2;
   const offsetY = screenY - camera.viewHeight / 2;

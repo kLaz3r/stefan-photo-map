@@ -6,6 +6,9 @@ import { useGesture } from "@use-gesture/react";
 import * as THREE from "three";
 import type { AtlasLayout, LayoutPhoto } from "@/types/photo";
 import {
+  advanceCameraInertia,
+  CAMERA_POSITION_DAMPING,
+  CAMERA_ZOOM_DAMPING,
   clamp,
   clampCameraToLayout,
   createCameraState,
@@ -16,6 +19,7 @@ import {
   focusPhotosCamera,
   focusRecentCamera,
   focusYearCamera,
+  stopCameraInertia,
   type AtlasCameraApi,
   type AtlasView,
   type CameraState,
@@ -99,17 +103,21 @@ function CameraRig({
 
   useFrame((_state, rawDelta) => {
     const state = cameraState;
+    let inertiaActive = false;
 
     if (reducedMotion) {
+      stopCameraInertia(state);
       state.x = state.targetX;
       state.y = state.targetY;
       state.zoom = state.targetZoom;
     } else {
       const delta = Math.min(0.05, rawDelta);
-      const smoothing = 1 - Math.exp(-12 * delta);
-      state.x += (state.targetX - state.x) * smoothing;
-      state.y += (state.targetY - state.y) * smoothing;
-      state.zoom += (state.targetZoom - state.zoom) * smoothing;
+      inertiaActive = advanceCameraInertia(state, layout, delta);
+      const positionSmoothing = 1 - Math.exp(-CAMERA_POSITION_DAMPING * delta);
+      const zoomSmoothing = 1 - Math.exp(-CAMERA_ZOOM_DAMPING * delta);
+      state.x += (state.targetX - state.x) * positionSmoothing;
+      state.y += (state.targetY - state.y) * positionSmoothing;
+      state.zoom += (state.targetZoom - state.zoom) * zoomSmoothing;
 
       if (Math.abs(state.targetX - state.x) < 0.02) state.x = state.targetX;
       if (Math.abs(state.targetY - state.y) < 0.02) state.y = state.targetY;
@@ -142,6 +150,8 @@ function CameraRig({
     }
 
     const settled =
+      !inertiaActive &&
+      !state.panning &&
       Math.abs(state.targetX - state.x) < 0.02 &&
       Math.abs(state.targetY - state.y) < 0.02 &&
       Math.abs(state.targetZoom - state.zoom) < 0.0001;
@@ -213,6 +223,7 @@ export default function AtlasCanvas({
   const shellRef = useRef<HTMLDivElement>(null);
   const cameraState = useRef(createCameraState()).current;
   const suppressClickRef = useRef(false);
+  const lastDragTimeRef = useRef(0);
   const pinchRef = useRef<{
     startZoom: number;
     anchorX: number;
@@ -302,10 +313,20 @@ export default function AtlasCanvas({
     {
       onDrag: (state) => {
         const camera = cameraState;
+        const now = performance.now();
         if (state.first) {
           markInteraction();
           shellRef.current?.setAttribute("data-dragging", "true");
+          stopCameraInertia(camera);
+          camera.panning = true;
+          lastDragTimeRef.current = now;
+        } else if (!camera.panning) {
+          camera.panning = true;
         }
+
+        const elapsed = now - lastDragTimeRef.current;
+        lastDragTimeRef.current = now;
+        const dt = state.first ? 16 : Math.min(80, Math.max(1, elapsed));
 
         if (
           Math.abs(state.movement[0]) + Math.abs(state.movement[1]) >
@@ -314,17 +335,40 @@ export default function AtlasCanvas({
           suppressClickRef.current = true;
         }
 
-        camera.targetX -= state.delta[0] / camera.targetZoom;
-        camera.targetY += state.delta[1] / camera.targetZoom;
+        const worldDeltaX = -state.delta[0] / camera.targetZoom;
+        const worldDeltaY = state.delta[1] / camera.targetZoom;
+        camera.targetX += worldDeltaX;
+        camera.targetY += worldDeltaY;
+
+        if (!state.first && elapsed > 120) {
+          camera.velocityX = 0;
+          camera.velocityY = 0;
+        }
+        if (state.delta[0] !== 0 || state.delta[1] !== 0) {
+          const blend = 0.35;
+          camera.velocityX +=
+            (worldDeltaX / (dt / 1000) - camera.velocityX) * blend;
+          camera.velocityY +=
+            (worldDeltaY / (dt / 1000) - camera.velocityY) * blend;
+        }
+
         clampCameraToLayout(camera, layout);
 
         if (state.last) {
+          camera.panning = false;
+          const speed = Math.hypot(camera.velocityX, camera.velocityY);
+          const maxSpeed = 3200;
+          if (speed > maxSpeed) {
+            camera.velocityX *= maxSpeed / speed;
+            camera.velocityY *= maxSpeed / speed;
+          }
           shellRef.current?.setAttribute("data-dragging", "false");
         }
       },
       onPinch: (state) => {
         const camera = cameraState;
         if (state.first) {
+          stopCameraInertia(camera);
           const local = localPoint(state.origin[0], state.origin[1]);
           pinchRef.current = {
             startZoom: camera.targetZoom,
@@ -489,6 +533,7 @@ export default function AtlasCanvas({
 
     if (handled) {
       event.preventDefault();
+      stopCameraInertia(cameraState);
       clampCameraToLayout(cameraState, layout);
       markInteraction();
     }

@@ -4,6 +4,7 @@ import type {
   LayoutPhoto,
   Photo,
 } from "@/types/photo";
+import { MONTH_NAMES } from "./timeline";
 
 const COLUMN_WIDTH = 340;
 const PHOTO_GAP = 30;
@@ -28,15 +29,18 @@ type LayoutOptions = {
 
 type ChapterSource = {
   year: number | null;
+  month: number | null;
   label: string;
   photos: Photo[];
 };
 
 function groupChapters(photos: Photo[]): ChapterSource[] {
-  const groups = new Map<number | "undated", Photo[]>();
+  const groups = new Map<string, Photo[]>();
 
   for (const photo of photos) {
-    const key = photo.year ?? "undated";
+    // Group photographs by calendar month so the atlas reads like a diary
+    // instead of one continuous strip of frames.
+    const key = photo.date ? photo.date.slice(0, 7) : "undated";
     const group = groups.get(key);
     if (group) group.push(photo);
     else groups.set(key, [photo]);
@@ -45,16 +49,26 @@ function groupChapters(photos: Photo[]): ChapterSource[] {
   const chapters: ChapterSource[] = [];
   for (const [key, group] of groups) {
     if (key === "undated") {
-      chapters.push({ year: null, label: "Undated", photos: group });
+      chapters.push({
+        year: null,
+        month: null,
+        label: "Undated",
+        photos: group,
+      });
       continue;
     }
+
+    const year = Number(key.slice(0, 4));
+    const month = Number(key.slice(5, 7));
+    const baseLabel = `${MONTH_NAMES[month - 1] ?? key} ${year}`;
 
     for (let index = 0; index < group.length; index += MAX_PHOTOS_PER_CHAPTER) {
       const slice = group.slice(index, index + MAX_PHOTOS_PER_CHAPTER);
       const part = index / MAX_PHOTOS_PER_CHAPTER + 1;
       chapters.push({
-        year: key,
-        label: part === 1 ? String(key) : `${key} · ${part}`,
+        year,
+        month,
+        label: part === 1 ? baseLabel : `${baseLabel} · ${part}`,
         photos: slice,
       });
     }
@@ -63,16 +77,33 @@ function groupChapters(photos: Photo[]): ChapterSource[] {
   return chapters;
 }
 
-function stackHeight(heights: number[], from: number, to: number) {
+function chapterGaps(photoCount: number, columns: number) {
+  const density = photoCount / Math.max(1, columns);
+  return {
+    photoGap: Math.round(Math.min(52, Math.max(26, 24 + density * 1.5))),
+    columnGap: Math.round(Math.min(52, Math.max(30, 24 + columns * 3))),
+  };
+}
+
+function stackHeight(
+  heights: number[],
+  from: number,
+  to: number,
+  photoGap: number,
+) {
   let total = 0;
   for (let index = from; index < to; index += 1) {
     total += heights[index];
-    if (index < to - 1) total += PHOTO_GAP;
+    if (index < to - 1) total += photoGap;
   }
   return total;
 }
 
-function splitColumns(heights: number[], columnCount: number) {
+function splitColumns(
+  heights: number[],
+  columnCount: number,
+  photoGap: number,
+) {
   const count = heights.length;
   const columns = Math.max(1, Math.min(columnCount, count));
   const boundaries = [0];
@@ -80,7 +111,7 @@ function splitColumns(heights: number[], columnCount: number) {
   let start = 0;
   for (let column = 1; column < columns; column += 1) {
     const remainingColumns = columns - column + 1;
-    const remainingHeight = stackHeight(heights, start, count);
+    const remainingHeight = stackHeight(heights, start, count, photoGap);
     const target = remainingHeight / remainingColumns;
     const minIndex = start + 1;
     const maxIndex = count - (columns - column);
@@ -89,7 +120,7 @@ function splitColumns(heights: number[], columnCount: number) {
     let bestDistance = Number.POSITIVE_INFINITY;
 
     for (let index = minIndex; index <= maxIndex; index += 1) {
-      const height = stackHeight(heights, start, index);
+      const height = stackHeight(heights, start, index, photoGap);
       const distance = Math.abs(height - target);
       if (distance < bestDistance) {
         bestDistance = distance;
@@ -163,7 +194,11 @@ export function buildAtlasLayout(
             2,
             Math.min(maxColumns, Math.ceil(photosInChapter.length / 4)),
           );
-    const columns = splitColumns(heights, columnCount);
+    const { photoGap, columnGap } = chapterGaps(
+      photosInChapter.length,
+      columnCount,
+    );
+    const columns = splitColumns(heights, columnCount, photoGap);
 
     const chapterX = orientation === "vertical" ? MARGIN.left : cursorX;
     const chapterTop =
@@ -171,12 +206,12 @@ export function buildAtlasLayout(
         ? cursorY + YEAR_LABEL_HEIGHT
         : MARGIN.top;
     const chapterWidth =
-      columns.length * COLUMN_WIDTH + (columns.length - 1) * COLUMN_GAP;
+      columns.length * COLUMN_WIDTH + (columns.length - 1) * columnGap;
 
     let chapterBottom = chapterTop;
 
     columns.forEach((range, columnIndex) => {
-      const columnX = chapterX + columnIndex * (COLUMN_WIDTH + COLUMN_GAP);
+      const columnX = chapterX + columnIndex * (COLUMN_WIDTH + columnGap);
       let cursorY = chapterTop;
 
       for (let index = range.from; index < range.to; index += 1) {
@@ -202,22 +237,25 @@ export function buildAtlasLayout(
         });
 
         chronologicalOrder += 1;
-        cursorY += height + PHOTO_GAP;
+        cursorY += height + photoGap;
       }
 
       const columnHeight =
-        range.to > range.from ? cursorY - PHOTO_GAP - chapterTop : 0;
+        range.to > range.from ? cursorY - photoGap - chapterTop : 0;
       chapterBottom = Math.max(chapterBottom, chapterTop + columnHeight);
     });
 
     const chapter: AtlasChapter = {
       year: source.year,
+      month: source.month,
       label: source.label,
       x: chapterX,
       y: chapterTop,
       width: chapterWidth,
       height: chapterBottom - chapterTop,
       columns: columns.length,
+      photoGap,
+      columnGap,
       photos: photosInChapter as LayoutPhoto[],
       startIndex: layoutPhotos.length - photosInChapter.length,
       endIndex: layoutPhotos.length - 1,

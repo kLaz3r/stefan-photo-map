@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { AtlasLayout } from "@/types/photo";
 import type { AtlasView } from "@/lib/atlas/camera";
 import { cameraExif, compactExif } from "@/lib/atlas/format";
+import { MONTH_NAMES } from "@/lib/atlas/timeline";
 import { subscribeAtlasViewChange } from "@/lib/atlas/view-events";
 
 type Props = {
@@ -107,27 +108,42 @@ export function OverlayLabels({ layout, viewRef }: Props) {
 
   return (
     <div className="overlay-layer" aria-hidden="true">
-      {layout.chapters.map((chapter, index) => (
-        <div
-          key={`${chapter.label}-${index}`}
-          ref={(element) => {
-            chapterRefs.current[index] = element;
-          }}
-          className="year-label"
-          style={{ visibility: "hidden" }}
-        >
-          <span className="year-label-number">
-            {chapter.year ?? "Undated"}
-          </span>
-          <span className="year-label-meta">
-            {chapter.photos.length}{" "}
-            {chapter.photos.length === 1 ? "frame" : "frames"}
-            {chapter.label.includes("·")
-              ? ` · ${chapter.label.split("·")[1]?.trim()}`
-              : ""}
-          </span>
-        </div>
-      ))}
+      {layout.chapters.map((chapter, index) => {
+        const title =
+          chapter.month !== null
+            ? MONTH_NAMES[chapter.month - 1] ?? String(chapter.month)
+            : chapter.year !== null
+              ? String(chapter.year)
+              : "Undated";
+        const part = chapter.label.includes("·")
+          ? chapter.label.split("·")[1]?.trim()
+          : null;
+        const meta = [
+          chapter.year !== null && chapter.month !== null
+            ? String(chapter.year)
+            : null,
+          `${chapter.photos.length} ${
+            chapter.photos.length === 1 ? "frame" : "frames"
+          }`,
+          part,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
+        return (
+          <div
+            key={`${chapter.label}-${index}`}
+            ref={(element) => {
+              chapterRefs.current[index] = element;
+            }}
+            className="year-label"
+            style={{ visibility: "hidden" }}
+          >
+            <span className="year-label-number">{title}</span>
+            <span className="year-label-meta">{meta}</span>
+          </div>
+        );
+      })}
 
       {layout.photos.map((photo) => (
         <div
