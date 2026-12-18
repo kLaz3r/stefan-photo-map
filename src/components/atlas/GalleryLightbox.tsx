@@ -11,7 +11,6 @@ import type { Photo } from "@/types/photo";
 import {
   cameraExif,
   formatAperture,
-  formatDimensions,
   formatExposureCompensation,
   formatFocalLength,
   formatShutter,
@@ -150,13 +149,7 @@ export function GalleryLightbox({
   );
 
   const bySource = useMemo(
-    () =>
-      new Map(
-        photos.map((photo, photoIndex) => [
-          photo.sources.full,
-          { photo, index: photoIndex },
-        ]),
-      ),
+    () => new Map(photos.map((photo) => [photo.sources.full, photo])),
     [photos],
   );
 
@@ -232,10 +225,9 @@ export function GalleryLightbox({
           </div>
         ),
         slideFooter: ({ slide }) => {
-          const item = bySource.get(slide.src);
-          if (!item) return undefined;
+          const photo = bySource.get(slide.src);
+          if (!photo) return undefined;
 
-          const { photo, index: photoIndex } = item;
           const settings = [
             {
               label: "Aperture",
@@ -268,12 +260,7 @@ export function GalleryLightbox({
 
           return (
             <div className="lightbox-meta">
-              <div className="lightbox-meta-kicker">
-                <span>{photo.dateLabel}</span>
-                <span>
-                  No. {String(photoIndex + 1).padStart(3, "0")}
-                </span>
-              </div>
+              <span className="lightbox-meta-kicker">{photo.dateLabel}</span>
               {photo.title ? (
                 <h2 className="lightbox-meta-title">{photo.title}</h2>
               ) : null}
@@ -296,9 +283,6 @@ export function GalleryLightbox({
                   ))}
                 </dl>
               ) : null}
-              <p className="lightbox-meta-dimensions">
-                {formatDimensions(photo.width, photo.height)}
-              </p>
             </div>
           );
         },
