@@ -82,17 +82,17 @@ function IconFit() {
 function CanvasFallback() {
   return (
     <div className="pointer-events-none absolute inset-0 z-[35] grid place-items-center px-6">
-      <div className="pointer-events-auto max-w-sm border border-paper/15 bg-ink/80 p-5 text-center backdrop-blur-xl">
-        <p className="text-[0.55rem] uppercase tracking-[0.24em] text-brass">
+      <div className="pointer-events-auto max-w-sm rounded-[0.2rem] bg-ink/85 p-6 text-center backdrop-blur-xl">
+        <p className="text-[0.55rem] uppercase tracking-[0.22em] text-paper/55">
           Atlas unavailable
         </p>
-        <p className="mt-2 text-sm leading-6 text-paper/65">
+        <p className="mt-3 text-sm leading-6 text-paper/55">
           This browser could not start the 3D map. The photographic index is
           still available.
         </p>
         <Link
           href="/grid"
-          className="mt-4 inline-block border border-paper/20 px-4 py-2 text-[0.56rem] uppercase tracking-[0.18em] text-paper/80 transition-colors hover:border-brass hover:text-brass"
+          className="mt-5 inline-block bg-paper/[0.06] px-5 py-2.5 text-[0.55rem] uppercase tracking-[0.18em] text-paper/75 transition-colors hover:bg-paper/10 hover:text-white"
         >
           Open the index
         </Link>
@@ -442,7 +442,6 @@ export function AtlasExperience({ layout }: Props) {
               {hovered.exif.lens ? (
                 <p className="hover-card-line">{hovered.exif.lens}</p>
               ) : null}
-              <div className="hover-card-divider" />
               <p className="hover-card-line">
                 {fullExif(hovered) || "Settings unavailable"}
               </p>

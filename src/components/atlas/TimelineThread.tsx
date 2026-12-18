@@ -17,7 +17,7 @@ export function TimelineThread({ path }: Props) {
     const material = new THREE.LineBasicMaterial({
       color: "#c99a5b",
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.22,
       depthWrite: false,
       toneMapped: false,
     });

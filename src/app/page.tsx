@@ -39,7 +39,7 @@ function EmptyState() {
       <div className="empty-state-inner">
         <p className="empty-state-kicker">Stefan Nasturas / Photography</p>
         <h1>
-          A map of <em className="text-brass">light</em>.
+          A map of <em>light</em>.
         </h1>
         <p>
           The atlas is being prepared. The photographic index is available in
@@ -47,7 +47,7 @@ function EmptyState() {
         </p>
         <Link
           href="/grid"
-          className="mt-7 inline-block border border-paper/20 px-5 py-2.5 text-[0.56rem] uppercase tracking-[0.2em] text-paper/75 transition-colors hover:border-brass hover:text-brass"
+          className="mt-8 inline-block bg-paper/[0.06] px-5 py-2.5 text-[0.56rem] uppercase tracking-[0.2em] text-paper/75 transition-colors hover:bg-paper/10 hover:text-white"
         >
           Open the index
         </Link>

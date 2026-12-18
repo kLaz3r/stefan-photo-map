@@ -82,7 +82,7 @@ export default function GridPage() {
 
       <footer className="grid-footer">
         {photos.length} {photos.length === 1 ? "frame" : "frames"} ·{" "}
-        <Link href="/" className="transition-colors hover:text-brass">
+        <Link href="/" className="transition-colors hover:text-white">
           Return to the atlas
         </Link>
       </footer>

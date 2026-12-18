@@ -67,7 +67,8 @@ const fragmentShader = /* glsl */ `
 
     float borderBand = smoothstep(-uBorder - aa, -uBorder + aa, d) - smoothstep(-aa, aa, d);
     vec3 border = mix(uBorderColor, vec3(0.788, 0.604, 0.357), uHover);
-    image = mix(image, border, max(borderBand, 0.0) * 0.92);
+    float borderAlpha = mix(0.42, 0.82, uHover);
+    image = mix(image, border, max(borderBand, 0.0) * borderAlpha);
 
     vec3 color = mix(vec3(0.0), image, cardMask);
     float alpha = max(shadow * (1.0 - cardMask), cardMask * uOpacity);
@@ -132,16 +133,16 @@ export function PhotoCard({
       uImageSize: { value: new THREE.Vector2(photo.w, photo.h) },
       uPlaneSize: { value: new THREE.Vector2(planeWidth, planeHeight) },
       uRadius: { value: 6.5 },
-      uBorder: { value: 2.15 },
-      uShadowBlur: { value: 9 },
-      uShadowOpacity: { value: 0.34 },
+      uBorder: { value: 1.5 },
+      uShadowBlur: { value: 10 },
+      uShadowOpacity: { value: 0.26 },
       uOpacity: { value: 1 },
       uHasTexture: { value: 0 },
       uHover: { value: 0 },
       uPlaceholderColor: {
         value: new THREE.Color(photo.dominantColor || "#14120f"),
       },
-      uBorderColor: { value: new THREE.Color("#a89a86") },
+      uBorderColor: { value: new THREE.Color("#8b867e") },
     }),
     // The card dimensions are fixed for the lifetime of a photo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
