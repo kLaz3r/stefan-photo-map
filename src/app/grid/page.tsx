@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { photos } from "@/data/photos";
 import {
   cameraExif,
@@ -51,7 +52,10 @@ export default function GridPage() {
           <p>Stefan Nasturas / Photography</p>
           <h1>Index</h1>
         </div>
-        <Link href="/">Atlas ↑</Link>
+        <div className="page-header-actions">
+          <Link href="/">Atlas ↑</Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       {photos.length === 0 ? (
@@ -107,7 +111,7 @@ export default function GridPage() {
 
       <footer className="grid-footer">
         {photos.length} {photos.length === 1 ? "frame" : "frames"} ·{" "}
-        <Link href="/" className="transition-colors hover:text-white">
+        <Link href="/" className="transition-colors hover:text-paper">
           Return to the atlas
         </Link>
       </footer>

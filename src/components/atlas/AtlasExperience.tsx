@@ -19,6 +19,7 @@ import {
   type TimelineEntry,
   type TimelineScale,
 } from "@/lib/atlas/timeline";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { AtlasTimeline } from "./AtlasTimeline";
 import { OverlayLabels } from "./OverlayLabels";
 import { Minimap } from "./Minimap";
@@ -94,7 +95,7 @@ function CanvasFallback() {
         </p>
         <Link
           href="/grid"
-          className="mt-5 inline-block bg-paper/[0.06] px-5 py-2.5 text-[0.55rem] uppercase tracking-[0.18em] text-paper/75 transition-colors hover:bg-paper/10 hover:text-white"
+          className="mt-5 inline-block bg-paper/[0.06] px-5 py-2.5 text-[0.55rem] uppercase tracking-[0.18em] text-paper/75 transition-colors hover:bg-paper/10 hover:text-paper"
         >
           Open the index
         </Link>
@@ -381,6 +382,7 @@ export function AtlasExperience({ layout }: Props) {
         </div>
         <div className="atlas-header-right">
           <Link href="/grid">Grid</Link>
+          <ThemeToggle />
         </div>
       </header>
 

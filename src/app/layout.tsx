@@ -67,8 +67,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: "#0b0a08",
-  colorScheme: "dark",
+  colorScheme: "light dark",
 };
+
+const themeScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="light"){document.documentElement.dataset.theme="light";}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -79,6 +81,9 @@ export default function RootLayout({
       className={`${geist.variable} ${instrumentSerif.variable} bg-ink`}
       suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-dvh bg-ink font-sans text-paper antialiased">
         {children}
       </body>

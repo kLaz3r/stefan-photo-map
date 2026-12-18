@@ -61,7 +61,7 @@ function EmptyState() {
         </p>
         <Link
           href="/grid"
-          className="mt-8 inline-block bg-paper/[0.06] px-5 py-2.5 text-[0.56rem] uppercase tracking-[0.2em] text-paper/75 transition-colors hover:bg-paper/10 hover:text-white"
+          className="mt-8 inline-block bg-paper/[0.06] px-5 py-2.5 text-[0.56rem] uppercase tracking-[0.2em] text-paper/75 transition-colors hover:bg-paper/10 hover:text-paper"
         >
           Open the index
         </Link>

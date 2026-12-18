@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { photoById, photos } from "@/data/photos";
 import {
   cameraExif,
@@ -137,6 +138,7 @@ export default async function PhotoPage({ params }: Props) {
         <nav aria-label="Photo navigation">
           <Link href="/">Atlas ↑</Link>
           <Link href="/grid/">Index</Link>
+          <ThemeToggle />
         </nav>
       </header>
 
