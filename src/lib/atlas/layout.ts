@@ -4,7 +4,6 @@ import type {
   LayoutPhoto,
   Photo,
 } from "@/types/photo";
-import { MONTH_NAMES } from "./timeline";
 
 const COLUMN_WIDTH = 340;
 const PHOTO_GAP = 30;
@@ -29,18 +28,15 @@ type LayoutOptions = {
 
 type ChapterSource = {
   year: number | null;
-  month: number | null;
   label: string;
   photos: Photo[];
 };
 
 function groupChapters(photos: Photo[]): ChapterSource[] {
-  const groups = new Map<string, Photo[]>();
+  const groups = new Map<number | "undated", Photo[]>();
 
   for (const photo of photos) {
-    // Group photographs by calendar month so the atlas reads like a diary
-    // instead of one continuous strip of frames.
-    const key = photo.date ? photo.date.slice(0, 7) : "undated";
+    const key = photo.year ?? "undated";
     const group = groups.get(key);
     if (group) group.push(photo);
     else groups.set(key, [photo]);
@@ -49,26 +45,16 @@ function groupChapters(photos: Photo[]): ChapterSource[] {
   const chapters: ChapterSource[] = [];
   for (const [key, group] of groups) {
     if (key === "undated") {
-      chapters.push({
-        year: null,
-        month: null,
-        label: "Undated",
-        photos: group,
-      });
+      chapters.push({ year: null, label: "Undated", photos: group });
       continue;
     }
-
-    const year = Number(key.slice(0, 4));
-    const month = Number(key.slice(5, 7));
-    const baseLabel = `${MONTH_NAMES[month - 1] ?? key} ${year}`;
 
     for (let index = 0; index < group.length; index += MAX_PHOTOS_PER_CHAPTER) {
       const slice = group.slice(index, index + MAX_PHOTOS_PER_CHAPTER);
       const part = index / MAX_PHOTOS_PER_CHAPTER + 1;
       chapters.push({
-        year,
-        month,
-        label: part === 1 ? baseLabel : `${baseLabel} · ${part}`,
+        year: key,
+        label: part === 1 ? String(key) : `${key} · ${part}`,
         photos: slice,
       });
     }
@@ -247,7 +233,6 @@ export function buildAtlasLayout(
 
     const chapter: AtlasChapter = {
       year: source.year,
-      month: source.month,
       label: source.label,
       x: chapterX,
       y: chapterTop,

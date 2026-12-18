@@ -50,11 +50,6 @@ for (const chapter of layout.chapters) {
     assert.ok(photo.x + photo.w <= chapter.x + chapter.width + 0.001);
   }
 
-  if (chapter.month !== null) {
-    for (const photo of chapter.photos) {
-      assert.equal(photo.date?.slice(0, 7), `${chapter.year}-${String(chapter.month).padStart(2, "0")}`, `Chapter ${chapter.label} mixes months`);
-    }
-  }
 }
 
 assert.ok(layout.width > 0);
