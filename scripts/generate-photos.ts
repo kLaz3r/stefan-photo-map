@@ -15,6 +15,10 @@ import type {
   PhotoExif,
   PhotoSources,
 } from "../src/types/photo";
+import {
+  buildPhotoAlt,
+  fallbackPhotoTitle,
+} from "../src/lib/atlas/photo-metadata";
 
 const ROOT = process.cwd();
 const DEFAULT_SOURCE = "photos";
@@ -39,6 +43,8 @@ const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".tif", ".ti
 const IMAGE_EXTENSIONS_LABEL = "JPG, JPEG, PNG, WebP, TIFF";
 
 sharp.concurrency(2);
+
+const METADATA_VERSION = 2;
 
 type Arguments = {
   source: string;
@@ -82,14 +88,17 @@ type ManifestEntry = {
   sourceSize: number;
   pipelineVersion: number;
   configHash: string;
+  metadataVersion?: number;
   hidden: boolean;
   outputs: Record<ImageTierName, ManifestOutput>;
+  og?: ManifestOutput;
   photo: Photo;
 };
 
 type Manifest = {
   version: 1;
   pipelineVersion: number;
+  metadataVersion?: number;
   configHash: string;
   sourceRoot: string;
   overridesHash: string;
@@ -107,7 +116,14 @@ type WorkItem = {
   source: SourceFile;
   sourceHash: string;
   entry: ManifestEntry | null;
-  reason: "unchanged" | "new" | "changed" | "config" | "override" | "missing-output";
+  reason:
+    | "unchanged"
+    | "new"
+    | "changed"
+    | "config"
+    | "metadata"
+    | "override"
+    | "missing-output";
   forceRegenerate: boolean;
 };
 
@@ -506,13 +522,18 @@ function applyOverrides(
       override.exposureCompensation ?? base.exif.exposureCompensation,
   };
 
-  const title = override.title ?? base.title;
   const dateLabel = dateLabelFor(date);
+  const title = override.title ?? fallbackPhotoTitle(date, dateLabel);
   const alt =
     override.alt ??
-    (title
-      ? `${title} — photograph by Stefan Nasturas`
-      : `Photograph by Stefan Nasturas${date ? `, ${dateLabel}` : ""}`);
+    buildPhotoAlt({
+      title,
+      date,
+      dateLabel,
+      camera: exif.camera,
+      lens: exif.lens,
+      includeDate: override.title !== undefined,
+    });
 
   return {
     photo: {
@@ -536,6 +557,36 @@ function dominantColorFromStats(stats: {
   if (!dominant) return "#14120f";
   const toHex = (value: number) => Math.round(value).toString(16).padStart(2, "0");
   return `#${toHex(dominant.r)}${toHex(dominant.g)}${toHex(dominant.b)}`;
+}
+
+async function generateOgImage(
+  buffer: Buffer,
+  id: string,
+  sourceHash: string,
+): Promise<ManifestOutput> {
+  const shortHash = sourceHash.slice(0, 10);
+  const outputDir = path.join(PUBLIC_PHOTOS_DIR, id, shortHash);
+  await fs.mkdir(outputDir, { recursive: true });
+
+  const data = await sharp(buffer, {
+    failOn: "none",
+    limitInputPixels: 100_000_000,
+  })
+    .rotate()
+    .resize(1200, 630, { fit: "cover", position: "attention" })
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toBuffer();
+
+  const webPath = `/generated/photos/${id}/${shortHash}/og.jpg`;
+  await fs.writeFile(path.join(outputDir, "og.jpg"), data);
+
+  return {
+    webPath,
+    width: 1200,
+    height: 630,
+    bytes: data.length,
+    hash: hashBuffer(data).slice(0, 24),
+  };
 }
 
 async function generateImageSet(
@@ -590,14 +641,16 @@ async function generateImageSet(
     }
   }
 
-  const [lqipBuffer, stats] = await Promise.all([
+  const [lqipBuffer, stats, og] = await Promise.all([
     base.clone().resize(24).webp({ quality: 45 }).toBuffer(),
     base.clone().resize(64, 64, { fit: "inside" }).removeAlpha().stats(),
+    generateOgImage(buffer, id, sourceHash),
   ]);
 
   return {
     outputs,
     sources,
+    og,
     fullWidth,
     fullHeight,
     blurDataURL: `data:image/webp;base64,${lqipBuffer.toString("base64")}`,
@@ -687,6 +740,11 @@ async function processPhoto(
 
   if (canReuseImages && item.entry) {
     const dateLabel = dateLabelFor(parsedExif.date);
+    const title = fallbackPhotoTitle(parsedExif.date, dateLabel);
+    let og = item.entry.og;
+    if (!og || !(await fileExists(outputFilePath(og.webPath)))) {
+      og = await generateOgImage(buffer, source.id, sourceHash);
+    }
     const base: Photo = {
       id: source.id,
       file: source.source,
@@ -694,8 +752,15 @@ async function processPhoto(
       width: item.entry.photo.width,
       height: item.entry.photo.height,
       aspectRatio: item.entry.photo.aspectRatio,
-      alt: `Photograph by Stefan Nasturas${parsedExif.date ? `, ${dateLabel}` : ""}`,
-      title: null,
+      alt: buildPhotoAlt({
+        title,
+        date: parsedExif.date,
+        dateLabel,
+        camera: parsedExif.camera,
+        lens: parsedExif.lens,
+        includeDate: false,
+      }),
+      title,
       date: parsedExif.date,
       year: yearFor(parsedExif.date),
       dateLabel,
@@ -705,6 +770,7 @@ async function processPhoto(
         height: sourceHeight,
       },
       sources: item.entry.photo.sources,
+      ogImage: og.webPath,
       blurDataURL: item.entry.photo.blurDataURL,
       dominantColor: item.entry.photo.dominantColor,
       featured: false,
@@ -712,6 +778,8 @@ async function processPhoto(
     const { photo, hidden } = applyOverrides(base, override, false);
     const entry: ManifestEntry = {
       ...item.entry,
+      metadataVersion: METADATA_VERSION,
+      og,
       hidden,
       photo,
     };
@@ -730,12 +798,7 @@ async function processPhoto(
 
   const date = parsedExif.date;
   const dateLabel = dateLabelFor(date);
-  const title = override?.title ?? null;
-  const alt =
-    override?.alt ??
-    (title
-      ? `${title} — photograph by Stefan Nasturas`
-      : `Photograph by Stefan Nasturas${date ? `, ${dateLabel}` : ""}`);
+  const fallbackTitle = fallbackPhotoTitle(date, dateLabel);
 
   const basePhoto: Photo = {
     id: source.id,
@@ -744,8 +807,15 @@ async function processPhoto(
     width: generated.fullWidth,
     height: generated.fullHeight,
     aspectRatio: generated.fullWidth / Math.max(1, generated.fullHeight),
-    alt,
-    title,
+    alt: buildPhotoAlt({
+      title: fallbackTitle,
+      date,
+      dateLabel,
+      camera: parsedExif.camera,
+      lens: parsedExif.lens,
+      includeDate: false,
+    }),
+    title: fallbackTitle,
     date,
     year: yearFor(date),
     dateLabel,
@@ -755,6 +825,7 @@ async function processPhoto(
       dateSource: parsedExif.dateSource,
     },
     sources: generated.sources,
+    ogImage: generated.og.webPath,
     blurDataURL: generated.blurDataURL,
     dominantColor: generated.dominantColor,
     featured: override?.featured ?? false,
@@ -773,8 +844,10 @@ async function processPhoto(
     sourceSize: source.size,
     pipelineVersion: IMAGE_PIPELINE_VERSION,
     configHash: IMAGE_CONFIG_HASH,
+    metadataVersion: METADATA_VERSION,
     hidden,
     outputs: generated.outputs,
+    og: generated.og,
     photo,
   };
 
@@ -834,6 +907,7 @@ function manifestContents(entries: ManifestEntry[], overridesHash: string, sourc
     {
       version: 1,
       pipelineVersion: IMAGE_PIPELINE_VERSION,
+      metadataVersion: METADATA_VERSION,
       configHash: IMAGE_CONFIG_HASH,
       sourceRoot,
       overridesHash,
@@ -931,6 +1005,9 @@ async function main() {
           )
         ).every(Boolean)
       : false;
+    const ogExists = entry?.og
+      ? await fileExists(outputFilePath(entry.og.webPath))
+      : false;
 
     let reason: WorkItem["reason"] = "unchanged";
     if (args.force) reason = "changed";
@@ -942,7 +1019,13 @@ async function main() {
     ) {
       reason = "config";
     } else if (!outputsExist) reason = "missing-output";
-    else if (existingManifest?.overridesHash !== overridesHash) {
+    else if (
+      entry.metadataVersion !== METADATA_VERSION ||
+      !entry.og ||
+      !ogExists
+    ) {
+      reason = "metadata";
+    } else if (existingManifest?.overridesHash !== overridesHash) {
       reason = "override";
     }
 

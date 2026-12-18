@@ -7,13 +7,18 @@ import {
   formatDimensions,
   fullExif,
 } from "@/lib/atlas/format";
+import {
+  SITE_NAME,
+  SITE_URL,
+  absoluteUrl,
+  photoDescription,
+  photoPagePath,
+  photoTitle,
+} from "@/lib/atlas/seo";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
-
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://stefan-photo-map.vercel.app";
 
 export const dynamicParams = false;
 
@@ -21,50 +26,56 @@ export function generateStaticParams() {
   return photos.map((photo) => ({ id: photo.id }));
 }
 
-function descriptionFor(photo: (typeof photos)[number]) {
-  return [
-    photo.title ?? photo.alt,
-    photo.dateLabel,
-    cameraExif(photo),
-    fullExif(photo),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const photo = photoById.get(id);
-  if (!photo) return { title: "Photograph not found" };
+  if (!photo) {
+    return {
+      title: "Photograph not found",
+      robots: { index: false, follow: false },
+    };
+  }
 
-  const title = photo.title ?? photo.dateLabel;
-  const description = descriptionFor(photo);
+  const title = photoTitle(photo);
+  const description = photoDescription(photo);
+  const canonical = absoluteUrl(photoPagePath(photo.id));
+  const socialTitle = `${title} — ${SITE_NAME}`;
 
   return {
     title,
     description,
     alternates: {
-      canonical: `/photo/${photo.id}/`,
+      canonical,
     },
     openGraph: {
       type: "website",
-      title: `${title} — Stefan Nasturas`,
+      locale: "en_US",
+      siteName: SITE_NAME,
+      title: socialTitle,
       description,
-      url: `/photo/${photo.id}/`,
+      url: canonical,
       images: [
         {
-          url: photo.sources.full,
-          width: photo.width,
-          height: photo.height,
+          url: photo.ogImage,
+          width: 1200,
+          height: 630,
           alt: photo.alt,
+          type: "image/jpeg",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} — Stefan Nasturas`,
+      title: socialTitle,
       description,
-      images: [photo.sources.full],
+      images: [
+        {
+          url: photo.ogImage,
+          width: 1200,
+          height: 630,
+          alt: photo.alt,
+        },
+      ],
     },
   };
 }
@@ -78,21 +89,42 @@ export default async function PhotoPage({ params }: Props) {
   const previous = index > 0 ? photos[index - 1] : null;
   const next = index >= 0 && index < photos.length - 1 ? photos[index + 1] : null;
 
+  const pageUrl = absoluteUrl(photoPagePath(photo.id));
+  const person = {
+    "@type": "Person",
+    name: "Stefan Nasturas",
+    url: SITE_URL,
+  };
   const imageJsonLd = {
     "@context": "https://schema.org",
     "@type": "ImageObject",
-    contentUrl: `${siteUrl}${photo.sources.full}`,
-    thumbnailUrl: `${siteUrl}${photo.sources.medium}`,
-    name: photo.title ?? photo.alt,
-    description: descriptionFor(photo),
+    "@id": `${pageUrl}#image`,
+    contentUrl: absoluteUrl(photo.sources.full),
+    thumbnailUrl: absoluteUrl(photo.sources.medium),
+    url: pageUrl,
+    name: photoTitle(photo),
+    description: photoDescription(photo),
+    caption: photoTitle(photo),
     width: photo.width,
     height: photo.height,
+    encodingFormat: "image/webp",
     datePublished: photo.date ?? undefined,
-    author: {
-      "@type": "Person",
-      name: "Stefan Nasturas",
+    dateCreated: photo.date ?? undefined,
+    author: person,
+    creator: person,
+    copyrightHolder: person,
+    creditText: "Stefan Nasturas",
+    copyrightYear: photo.year ?? undefined,
+    isPartOf: {
+      "@type": "ImageGallery",
+      "@id": `${SITE_URL}/#gallery`,
+      name: `${SITE_NAME} — Photographic Atlas`,
+      url: `${SITE_URL}/`,
     },
-    url: `${siteUrl}/photo/${photo.id}/`,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": pageUrl,
+    },
   };
 
   return (
@@ -100,7 +132,7 @@ export default async function PhotoPage({ params }: Props) {
       <header className="photo-header">
         <div>
           <p>Stefan Nasturas / Photography</p>
-          <h1>{photo.title ?? photo.dateLabel}</h1>
+          <h1>{photoTitle(photo)}</h1>
         </div>
         <nav aria-label="Photo navigation">
           <Link href="/">Atlas ↑</Link>

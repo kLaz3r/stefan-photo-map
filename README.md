@@ -83,7 +83,9 @@ public/generated/photos/{id}/{source-hash-prefix}/large.webp
 public/generated/photos/{id}/{source-hash-prefix}/full.webp
 ```
 
-The tiers are 256px `thumb`, 768px `medium`, 1536px `large`, and 2160px `full` (without enlarging smaller originals). A tiny 24px WebP is embedded as `blurDataURL`, and a dominant color is stored for the placeholder.
+The tiers are 256px `thumb`, 768px `medium`, 1536px `large`, and 2160px `full` (without enlarging smaller originals). Each photo also gets a 1200×630 JPEG Open Graph preview at `og.jpg`. A tiny 24px WebP is embedded as `blurDataURL`, and a dominant color is stored for the placeholder.
+
+When no override provides a title or alt text, the generator creates an editorial fallback title from the season, time of day, and date (for example `Autumn Evening Study, 21 Oct 2023`) and a descriptive alt text including camera/lens metadata.
 
 A changed photograph gets a new hash folder, so immutable caching stays safe. The old hash folder for that photograph is removed automatically. Metadata-only overrides update the manifest and generated TypeScript without regenerating the image files.
 
@@ -112,6 +114,8 @@ Use `src/data/photos.overrides.json` for captions, alt text, hidden photographs,
 ```
 
 Keys can be the path relative to `photos/`, the filename, or the generated photo id. Supported fields are `date`, `title`, `alt`, `featured`, `hidden`, `camera`, `lens`, `aperture`, `shutter`, `iso`, `focalLength`, `focalLength35`, and `exposureCompensation`. Dates accept ISO-like or EXIF-style timestamps; dates created by `date` overrides use `dateSource: "manual"`.
+
+Individual `title` and `alt` overrides take priority over generated metadata and are used in photo page headings, Open Graph previews, image alt attributes, JSON-LD structured data, sitemap entries, and canonical URLs.
 
 The pipeline extracts available EXIF automatically. Missing fields are simply omitted from the UI. Dates fall back through EXIF, XMP, filename date, file date, and finally manual override. File-date fallbacks are persisted in the manifest so they stay stable when a fresh clone changes file modification times.
 

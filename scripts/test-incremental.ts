@@ -21,11 +21,14 @@ type Summary = {
 
 type ManifestPhoto = {
   hidden: boolean;
+  metadataVersion?: number;
   outputs: Record<string, { width: number; height: number }>;
+  og?: { width: number; height: number; webPath: string };
   photo: {
     id: string;
     title: string | null;
     alt: string;
+    ogImage: string;
     date: string | null;
     featured: boolean;
     width: number;
@@ -176,7 +179,22 @@ async function main() {
       generated: 5,
       pruned: 0,
     });
-    assert.equal(await countFiles(PUBLIC), 20);
+    assert.equal(await countFiles(PUBLIC), 25);
+
+    const firstManifest = await readManifest();
+    const winter = firstManifest.photos["2024-01-01-winter.jpg"];
+    assert.ok(winter, "Winter photo missing from manifest");
+    assert.ok(
+      winter.photo.title?.includes("2024"),
+      "Default photo title should describe the moment and date",
+    );
+    assert.ok(
+      winter.photo.alt.includes("photograph by Stefan Nasturas"),
+      "Default alt text should describe the photograph",
+    );
+    assert.equal(winter.og?.width, 1200);
+    assert.equal(winter.og?.height, 630);
+    assert.equal(winter.photo.ogImage, winter.og?.webPath);
 
     const second = generate();
     assert.deepEqual(second, {

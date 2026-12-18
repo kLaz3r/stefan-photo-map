@@ -1,35 +1,49 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AtlasExperience } from "@/components/atlas/AtlasExperience";
-import { photos, latestPhoto, featuredPhotos } from "@/data/photos";
+import { photos, featuredPhotos } from "@/data/photos";
 import { buildAtlasLayout } from "@/lib/atlas/layout";
 import {
   cameraExif,
   compactExif,
   formatDimensions,
 } from "@/lib/atlas/format";
-
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://stefan-photo-map.vercel.app";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  absoluteUrl,
+  photoPagePath,
+  photoTitle,
+} from "@/lib/atlas/seo";
 
 export const metadata: Metadata = {
-  title: "Photography",
-  description:
-    "A chronological atlas of photographs by Stefan Nasturas. Pan, zoom, and follow the light through time.",
-  openGraph: latestPhoto
-    ? {
-        images: [
-          {
-            url: "/og.jpg",
-            width: 1200,
-            height: 630,
-            alt: latestPhoto.alt,
-          },
-        ],
-      }
-    : undefined,
+  title: "Photographic Atlas",
+  description: SITE_DESCRIPTION,
   alternates: {
-    canonical: "/",
+    canonical: absoluteUrl("/"),
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: absoluteUrl("/"),
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Photographic atlas by Stefan Nasturas",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og.jpg"],
   },
 };
 
@@ -67,22 +81,40 @@ export default function Home() {
   )
     .slice(-24)
     .reverse();
+  const siteUrl = absoluteUrl("/");
+  const person = {
+    "@type": "Person",
+    name: "Stefan Nasturas",
+    url: siteUrl,
+  };
   const galleryJsonLd = {
     "@context": "https://schema.org",
     "@type": "ImageGallery",
-    name: "Stefan Nasturas — Photography",
+    "@id": `${siteUrl}#gallery`,
+    name: `${SITE_NAME} — Photographic Atlas`,
     url: siteUrl,
+    description: SITE_DESCRIPTION,
+    creator: person,
+    author: person,
     image: jsonLdPhotos.map((photo) => ({
       "@type": "ImageObject",
-      contentUrl: `${siteUrl}${photo.sources.full}`,
-      thumbnailUrl: `${siteUrl}${photo.sources.medium}`,
-      name: photo.title ?? photo.alt,
-      description: [photo.dateLabel, cameraExif(photo), compactExif(photo)]
-        .filter(Boolean)
-        .join(" · "),
+      "@id": `${absoluteUrl(photoPagePath(photo.id))}#image`,
+      contentUrl: absoluteUrl(photo.sources.full),
+      thumbnailUrl: absoluteUrl(photo.sources.medium),
+      url: absoluteUrl(photoPagePath(photo.id)),
+      name: photoTitle(photo),
+      description: photo.alt,
+      caption: photoTitle(photo),
       width: photo.width,
       height: photo.height,
+      encodingFormat: "image/webp",
       datePublished: photo.date ?? undefined,
+      dateCreated: photo.date ?? undefined,
+      creator: person,
+      author: person,
+      copyrightHolder: person,
+      creditText: "Stefan Nasturas",
+      isPartOf: { "@id": `${siteUrl}#gallery` },
     })),
   };
 

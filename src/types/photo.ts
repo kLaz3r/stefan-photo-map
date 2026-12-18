@@ -50,6 +50,7 @@ export type Photo = {
   dateLabel: string;
   exif: PhotoExif;
   sources: PhotoSources;
+  ogImage: string;
   blurDataURL: string;
   dominantColor: string;
   featured: boolean;

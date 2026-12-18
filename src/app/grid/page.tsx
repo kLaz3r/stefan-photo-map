@@ -6,13 +6,38 @@ import {
   compactExif,
   formatDimensions,
 } from "@/lib/atlas/format";
+import { SITE_NAME, absoluteUrl } from "@/lib/atlas/seo";
+
+const gridDescription =
+  "The complete photographic index of Stefan Nasturas, in chronological order.";
 
 export const metadata: Metadata = {
   title: "Index",
-  description:
-    "The complete photographic index of Stefan Nasturas, in chronological order.",
+  description: gridDescription,
   alternates: {
-    canonical: "/grid/",
+    canonical: absoluteUrl("/grid/"),
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: absoluteUrl("/grid/"),
+    siteName: SITE_NAME,
+    title: `Index — ${SITE_NAME}`,
+    description: gridDescription,
+    images: [
+      {
+        url: "/og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Photographic index by Stefan Nasturas",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `Index — ${SITE_NAME}`,
+    description: gridDescription,
+    images: ["/og.jpg"],
   },
 };
 

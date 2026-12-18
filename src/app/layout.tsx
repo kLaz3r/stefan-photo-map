@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+  absoluteUrl,
+} from "@/lib/atlas/seo";
 import "./globals.css";
 
 const geist = Geist({
@@ -16,34 +23,38 @@ const instrumentSerif = Instrument_Serif({
   display: "swap",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://stefan-photo-map.vercel.app";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Stefan Nasturas — Photography",
-    template: "%s — Stefan Nasturas",
+    default: SITE_TITLE,
+    template: `%s — ${SITE_NAME}`,
   },
-  description:
-    "A chronological atlas of photographs by Stefan Nasturas. Pan, zoom, and follow the light through time.",
-  applicationName: "Stefan Photo Map",
-  authors: [{ name: "Stefan Nasturas" }],
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: "Stefan Nasturas", url: SITE_URL }],
   creator: "Stefan Nasturas",
+  publisher: "Stefan Nasturas",
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteUrl,
-    siteName: "Stefan Nasturas — Photography",
-    title: "Stefan Nasturas — Photography",
-    description:
-      "A chronological atlas of photographs by Stefan Nasturas. Pan, zoom, and follow the light through time.",
+    url: absoluteUrl("/"),
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Photographic atlas by Stefan Nasturas",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Stefan Nasturas — Photography",
-    description:
-      "A chronological atlas of photographs by Stefan Nasturas. Pan, zoom, and follow the light through time.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og.jpg"],
   },
   robots: {
     index: true,

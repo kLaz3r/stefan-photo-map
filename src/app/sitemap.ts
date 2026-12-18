@@ -1,8 +1,6 @@
 import type { MetadataRoute } from "next";
 import { latestPhoto, photos } from "@/data/photos";
-
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://stefan-photo-map.vercel.app";
+import { absoluteUrl, photoPagePath } from "@/lib/atlas/seo";
 
 export const dynamic = "force-static";
 
@@ -13,22 +11,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     {
-      url: `${siteUrl}/`,
+      url: absoluteUrl("/"),
       lastModified: fallbackLastModified,
       changeFrequency: "monthly",
       priority: 1,
+      images: [absoluteUrl("/og.jpg")],
     },
     {
-      url: `${siteUrl}/grid/`,
+      url: absoluteUrl("/grid/"),
       lastModified: fallbackLastModified,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     ...photos.map((photo) => ({
-      url: `${siteUrl}/photo/${encodeURIComponent(photo.id)}/`,
+      url: absoluteUrl(photoPagePath(photo.id)),
       lastModified: photo.date ? new Date(photo.date) : fallbackLastModified,
       changeFrequency: "yearly" as const,
       priority: 0.5,
+      images: [absoluteUrl(photo.ogImage), absoluteUrl(photo.sources.full)],
     })),
   ];
 }
