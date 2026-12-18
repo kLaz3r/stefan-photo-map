@@ -1,6 +1,6 @@
 # Stefan Photo Map
 
-A dark, editorial photography atlas. Photographs are arranged chronologically across a pannable, zoomable WebGL canvas. Camera settings live on the map; selecting a frame opens a full-screen view with its metadata.
+A refined editorial photography atlas in light and dark themes. Photographs are arranged chronologically across a pannable, zoomable WebGL canvas. Camera settings live on the map; selecting a frame opens an immersive framed viewer with its metadata.
 
 Built with Next.js, React Three Fiber, Tailwind CSS, Sharp, and exifr.
 
@@ -62,6 +62,9 @@ pnpm tiers:test
 
 # Verify timeline grouping and sessions
 pnpm timeline:test
+
+# Verify photo metadata and SEO helpers
+pnpm seo:test
 ```
 
 When adding photos:
@@ -74,13 +77,14 @@ When adding photos:
 
 The generator is hash-based. It hashes every source file and compares it with `src/data/photos.manifest.json`. Unchanged photos are skipped completely; only new, changed, or missing outputs are regenerated. Use `pnpm photos:generate -- --force` to regenerate all images, or `pnpm photos:generate -- --concurrency <n>` to change the number of image workers (default 4).
 
-Generated WebPs live in content-hashed folders using the first 10 hex characters of the source hash:
+Generated assets live in content-hashed folders using the first 10 hex characters of the source hash:
 
 ```
 public/generated/photos/{id}/{source-hash-prefix}/thumb.webp
 public/generated/photos/{id}/{source-hash-prefix}/medium.webp
 public/generated/photos/{id}/{source-hash-prefix}/large.webp
 public/generated/photos/{id}/{source-hash-prefix}/full.webp
+public/generated/photos/{id}/{source-hash-prefix}/og.jpg
 ```
 
 The tiers are 256px `thumb`, 768px `medium`, 1536px `large`, and 2160px `full` (without enlarging smaller originals). Each photo also gets a 1200×630 JPEG Open Graph preview at `og.jpg`. A tiny 24px WebP is embedded as `blurDataURL`, and a dominant color is stored for the placeholder.
@@ -97,7 +101,7 @@ Use `src/data/photos.overrides.json` for captions, alt text, hidden photographs,
 {
   "DSC02145.jpg": {
     "date": "2023-09-20T20:49:05",
-    "title": "Evening study",
+    "title": "Evening Study in Brașov",
     "alt": "A warm evening street scene in Brașov",
     "featured": true,
     "hidden": false,
@@ -115,7 +119,7 @@ Use `src/data/photos.overrides.json` for captions, alt text, hidden photographs,
 
 Keys can be the path relative to `photos/`, the filename, or the generated photo id. Supported fields are `date`, `title`, `alt`, `featured`, `hidden`, `camera`, `lens`, `aperture`, `shutter`, `iso`, `focalLength`, `focalLength35`, and `exposureCompensation`. Dates accept ISO-like or EXIF-style timestamps; dates created by `date` overrides use `dateSource: "manual"`.
 
-Individual `title` and `alt` overrides take priority over generated metadata and are used in photo page headings, Open Graph previews, image alt attributes, JSON-LD structured data, sitemap entries, and canonical URLs.
+Individual `title` and `alt` overrides take priority over generated metadata and are used in photo page headings and titles, Open Graph/Twitter previews, image alt attributes, and JSON-LD structured data. Canonical URLs and sitemap entries are built from each photo's stable id and `NEXT_PUBLIC_SITE_URL`.
 
 The pipeline extracts available EXIF automatically. Missing fields are simply omitted from the UI. Dates fall back through EXIF, XMP, filename date, file date, and finally manual override. File-date fallbacks are persisted in the manifest so they stay stable when a fresh clone changes file modification times.
 
@@ -144,7 +148,7 @@ Set `NEXT_PUBLIC_SITE_URL` to the final production URL so canonical URLs, sitema
 
 - `/` — the atlas
 - `/grid/` — a static, keyboard-friendly photographic index
-- `/photo/{id}/` — a static per-photo page with its own metadata and share image
+- `/photo/{id}/` — a static per-photo page with its own title, metadata, JSON-LD, and Open Graph preview image
 
 There is intentionally no About or Contact page. The site is photographic.
 
@@ -161,7 +165,7 @@ There is intentionally no About or Contact page. The site is photographic.
 
 ## Repository size
 
-The repository contains both source originals and generated WebPs, which makes a
+The repository contains both source originals and generated WebPs/OG previews, which makes a
 fresh clone large. If the originals move to Git LFS or external storage, do that
 as a deliberate history migration (for example with `git lfs migrate import`)
 and coordinate the resulting force-push with anyone who has a clone.
@@ -177,6 +181,7 @@ pnpm layout:test
 pnpm camera:test
 pnpm tiers:test
 pnpm timeline:test
+pnpm seo:test
 pnpm typecheck
 pnpm lint
 pnpm build

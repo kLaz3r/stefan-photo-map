@@ -19,7 +19,8 @@
     "layout:test": "tsx scripts/test-layout.ts",
     "camera:test": "tsx scripts/test-camera.ts",
     "tiers:test": "tsx scripts/test-tiers.ts",
-    "timeline:test": "tsx scripts/test-timeline.ts"
+    "timeline:test": "tsx scripts/test-timeline.ts",
+    "seo:test": "tsx scripts/test-seo.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
