@@ -13,11 +13,7 @@ import {
 import type { ReactNode } from "react";
 import type { AtlasLayout, LayoutPhoto } from "@/types/photo";
 import type { AtlasCameraApi, AtlasView } from "@/lib/atlas/camera";
-import {
-  cameraExif,
-  formatDimensions,
-  fullExif,
-} from "@/lib/atlas/format";
+import { cameraExif, fullExif } from "@/lib/atlas/format";
 import { OverlayLabels } from "./OverlayLabels";
 import { Minimap } from "./Minimap";
 import { GalleryLightbox } from "./GalleryLightbox";
@@ -253,7 +249,6 @@ export function AtlasExperience({ layout }: Props) {
 
   const lightboxOpen = lightboxIndex >= 0;
   const hovered = hoveredPhoto;
-  const cameraPanelPhoto = hovered ?? latestPhoto;
 
   return (
     <div className="atlas-root">
@@ -362,11 +357,17 @@ export function AtlasExperience({ layout }: Props) {
             className="atlas-help"
             data-hidden={!hintVisible || canvasFailed}
           >
-            <span>{compact ? "Drag" : "Drag to explore"}</span>
-            <span className="atlas-help-sep" />
-            <span>{compact ? "Pinch to zoom" : "Scroll to zoom"}</span>
-            <span className="atlas-help-sep" />
-            <span>{compact ? "Tap a frame" : "Select a frame"}</span>
+            {compact ? (
+              <span>Pinch to zoom · tap a frame</span>
+            ) : (
+              <>
+                <span>Drag to explore</span>
+                <span className="atlas-help-sep" />
+                <span>Scroll to zoom</span>
+                <span className="atlas-help-sep" />
+                <span>Select a frame</span>
+              </>
+            )}
           </div>
 
           <div className="zoom-controls">
@@ -434,36 +435,6 @@ export function AtlasExperience({ layout }: Props) {
             onFocusChapter={(index) => cameraApiRef.current?.focusChapter(index)}
           />
 
-          {cameraPanelPhoto ? (
-            <aside className="camera-panel" aria-label="Camera settings">
-              <div className="camera-panel-kicker">
-                <span>{cameraPanelPhoto.dateLabel}</span>
-                <span>
-                  No. {String(cameraPanelPhoto.order + 1).padStart(3, "0")}
-                </span>
-              </div>
-              {cameraPanelPhoto.title ? (
-                <h2 className="camera-panel-title">{cameraPanelPhoto.title}</h2>
-              ) : null}
-              <p className="camera-panel-line camera-panel-line--primary">
-                {cameraExif(cameraPanelPhoto) || "Camera unknown"}
-              </p>
-              {cameraPanelPhoto.exif.lens ? (
-                <p className="camera-panel-line">
-                  {cameraPanelPhoto.exif.lens}
-                </p>
-              ) : null}
-              <p className="camera-panel-line">
-                {fullExif(cameraPanelPhoto) || "Settings unavailable"}
-              </p>
-              <p className="camera-panel-line camera-panel-line--secondary">
-                {formatDimensions(
-                  cameraPanelPhoto.width,
-                  cameraPanelPhoto.height,
-                )}
-              </p>
-            </aside>
-          ) : null}
         </>
       ) : null}
 
