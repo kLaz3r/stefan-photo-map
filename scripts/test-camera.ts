@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   advanceCameraInertia,
+  CAMERA_PAN_MARGIN,
   clampCameraToLayout,
   createCameraState,
   fitAllCamera,
@@ -34,8 +35,8 @@ function makeCamera() {
   camera.targetX = 100000;
   camera.targetY = -100000;
   clampCameraToLayout(camera, layout);
-  assert.equal(camera.targetX, layout.width + 48 - 500);
-  assert.equal(camera.targetY, -layout.height - 48 + 400);
+  assert.equal(camera.targetX, layout.width + CAMERA_PAN_MARGIN - 500);
+  assert.equal(camera.targetY, -layout.height - CAMERA_PAN_MARGIN + 400);
 }
 
 {
@@ -43,8 +44,8 @@ function makeCamera() {
   camera.targetX = -100000;
   camera.targetY = 100000;
   clampCameraToLayout(camera, layout);
-  assert.equal(camera.targetX, -48 + 500);
-  assert.equal(camera.targetY, 48 - 400);
+  assert.equal(camera.targetX, -CAMERA_PAN_MARGIN + 500);
+  assert.equal(camera.targetY, CAMERA_PAN_MARGIN - 400);
 }
 
 {
@@ -75,7 +76,7 @@ function makeCamera() {
   zoomAtScreenPoint(camera, 0, 0, 2);
   assert.equal(camera.targetZoom, 2);
   clampCameraToLayout(camera, layout);
-  assert.equal(camera.targetX, -48 + camera.viewWidth / (2 * camera.targetZoom));
+  assert.equal(camera.targetX, -CAMERA_PAN_MARGIN + camera.viewWidth / (2 * camera.targetZoom));
 }
 
 {

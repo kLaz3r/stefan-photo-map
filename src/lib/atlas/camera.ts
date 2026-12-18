@@ -37,6 +37,7 @@ export type CameraState = {
 };
 
 export const CAMERA_MAX_ZOOM = 6;
+export const CAMERA_PAN_MARGIN = 200;
 export const CAMERA_POSITION_DAMPING = 8.5;
 export const CAMERA_ZOOM_DAMPING = 6.5;
 export const CAMERA_INERTIA_DECAY = 5.5;
@@ -141,7 +142,7 @@ export function toWorldY(layoutY: number) {
 export function clampCameraToLayout(
   camera: CameraState,
   layout: AtlasLayout,
-  margin = 48,
+  margin = CAMERA_PAN_MARGIN,
 ) {
   camera.targetZoom = clamp(
     camera.targetZoom,
