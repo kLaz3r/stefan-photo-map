@@ -27,7 +27,15 @@ type Props = {
 
 function IconArrow({ direction }: { direction: "prev" | "next" }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+      className="yarl__icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path
         d={direction === "prev" ? "M14.5 5 7.5 12l7 7" : "M9.5 5l7 7-7 7"}
         stroke="currentColor"
@@ -41,7 +49,15 @@ function IconArrow({ direction }: { direction: "prev" | "next" }) {
 
 function IconClose() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+      className="yarl__icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path
         d="M6.5 6.5l11 11m0-11-11 11"
         stroke="currentColor"
@@ -54,7 +70,15 @@ function IconClose() {
 
 function IconZoom({ direction }: { direction: "in" | "out" }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+      className="yarl__icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
       <circle
         cx="10.75"
         cy="10.75"
@@ -84,7 +108,15 @@ function IconZoom({ direction }: { direction: "in" | "out" }) {
 
 function IconShare() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg
+      className="yarl__icon"
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path
         d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5M5.5 13.5v4.75c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25V13.5"
         stroke="currentColor"
