@@ -86,9 +86,57 @@ type PhotoCardProps = {
 
 type CardTier = ImageTierName | "blur";
 
+const TIER_ORDER: CardTier[] = ["blur", "thumb", "medium", "large", "full"];
+
+// Upper resolution (in device pixels) for each tier. Upgrades happen as soon
+// as the next tier is needed, but downgrades require dropping well below the
+// boundary so a pinch hovering around a threshold can't thrash between tiers.
+const TIER_MAX_PIXELS: Record<CardTier, number> = {
+  blur: 64,
+  thumb: 300,
+  medium: 900,
+  large: 1700,
+  full: Number.POSITIVE_INFINITY,
+};
+const TIER_DOWNGRADE_RATIO = 0.7;
+
+function selectTier(needed: number, current: CardTier | null): CardTier {
+  if (current === null) {
+    if (needed < TIER_MAX_PIXELS.blur) return "blur";
+    if (needed < TIER_MAX_PIXELS.thumb) return "thumb";
+    if (needed < TIER_MAX_PIXELS.medium) return "medium";
+    if (needed < TIER_MAX_PIXELS.large) return "large";
+    return "full";
+  }
+
+  let index = TIER_ORDER.indexOf(current);
+
+  while (
+    index < TIER_ORDER.length - 1 &&
+    needed >= TIER_MAX_PIXELS[TIER_ORDER[index]]
+  ) {
+    index += 1;
+  }
+
+  while (
+    index > 0 &&
+    needed <
+      TIER_MAX_PIXELS[TIER_ORDER[index - 1]] * TIER_DOWNGRADE_RATIO
+  ) {
+    index -= 1;
+  }
+
+  return TIER_ORDER[index];
+}
+
 type TextureState = {
   texture: THREE.Texture | null;
-  tier: CardTier | null;
+  // Tier of the texture currently bound to the shader.
+  boundTier: CardTier | null;
+  // Tier whose texture is currently being fetched, if any.
+  pendingTier: CardTier | null;
+  // Tier whose fetch failed, so it isn't retried every few frames.
+  failedTier: CardTier | null;
   request: number;
 };
 
@@ -103,7 +151,9 @@ export function PhotoCard({
   const hoveredRef = useRef(false);
   const textureState = useRef<TextureState>({
     texture: null,
-    tier: null,
+    boundTier: null,
+    pendingTier: null,
+    failedTier: null,
     request: 0,
   });
   const fadeRef = useRef(1);
@@ -164,6 +214,8 @@ export function PhotoCard({
       state.request += 1;
       state.texture?.dispose();
       state.texture = null;
+      state.boundTier = null;
+      state.pendingTier = null;
       geometry.dispose();
       material.dispose();
     };
@@ -230,15 +282,21 @@ export function PhotoCard({
       // Release GPU textures that have been offscreen for a while. The card
       // falls back to its dominant color and reloads the correct tier when it
       // re-enters the viewport.
-      if (offscreenRef.current > 18 && textureState.current.tier !== null) {
-        const current = textureState.current;
+      const current = textureState.current;
+      if (
+        offscreenRef.current > 18 &&
+        (current.boundTier !== null || current.pendingTier !== null)
+      ) {
         current.request += 1;
         current.texture?.dispose();
         current.texture = null;
-        current.tier = null;
+        current.boundTier = null;
+        current.pendingTier = null;
+        current.failedTier = null;
         uniforms.uTexture.value = EMPTY_TEXTURE;
         uniforms.uHasTexture.value = 0;
         uniforms.uOpacity.value = 1;
+        fadeRef.current = 1;
         invalidate();
       }
       return;
@@ -248,45 +306,57 @@ export function PhotoCard({
 
     const dpr = Math.min(2, gl.getPixelRatio());
     const needed = photo.w * zoom * dpr;
-    const targetTier: CardTier =
-      needed < 64
-        ? "blur"
-        : needed < 300
-          ? "thumb"
-          : needed < 900
-            ? "medium"
-            : needed < 1700
-              ? "large"
-              : "full";
+    const state = textureState.current;
+    const referenceTier = state.pendingTier ?? state.boundTier;
+    const targetTier = selectTier(needed, referenceTier);
 
-    if (targetTier === textureState.current.tier) return;
+    if (targetTier === state.failedTier) return;
 
-    textureState.current.tier = targetTier;
-    const request = ++textureState.current.request;
+    if (targetTier === state.boundTier) {
+      // Zoomed back to the tier already on screen; drop any in-flight fetch.
+      if (state.pendingTier !== null) {
+        state.request += 1;
+        state.pendingTier = null;
+      }
+      return;
+    }
+
+    if (targetTier === state.pendingTier) return;
+
+    state.pendingTier = targetTier;
+    state.failedTier = null;
+    const request = ++state.request;
     const url =
       targetTier === "blur" ? photo.blurDataURL : photo.sources[targetTier];
 
     loadPhotoTexture(url, targetTier === "thumb")
       .then((texture) => {
-        if (
-          disposedRef.current ||
-          request !== textureState.current.request
-        ) {
+        if (disposedRef.current || request !== state.request) {
           texture.dispose();
           return;
         }
 
-        const previous = textureState.current.texture;
-        textureState.current.texture = texture;
+        const previous = state.texture;
+        state.texture = texture;
+        state.boundTier = targetTier;
+        state.pendingTier = null;
         uniforms.uTexture.value = texture;
         uniforms.uHasTexture.value = 1;
-        fadeRef.current = 0;
-        uniforms.uOpacity.value = 0;
+        // Only fade in the very first texture. Resolution swaps while zooming
+        // replace the texture in place, keeping the card fully opaque so it
+        // doesn't flash or dip while a new tier downloads.
+        if (previous === null) {
+          fadeRef.current = 0;
+          uniforms.uOpacity.value = 0;
+        }
         previous?.dispose();
         invalidate();
       })
       .catch(() => {
-        // Keep the dominant-color placeholder if the texture cannot load.
+        if (disposedRef.current || request !== state.request) return;
+        state.pendingTier = null;
+        state.failedTier = targetTier;
+        // Keep the previous texture (or the dominant-color placeholder).
       });
   });
 
