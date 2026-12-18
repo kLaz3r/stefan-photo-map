@@ -253,6 +253,7 @@ export function AtlasExperience({ layout }: Props) {
 
   const lightboxOpen = lightboxIndex >= 0;
   const hovered = hoveredPhoto;
+  const cameraPanelPhoto = hovered ?? latestPhoto;
 
   return (
     <div className="atlas-root">
@@ -311,7 +312,7 @@ export function AtlasExperience({ layout }: Props) {
       <div className="grain" />
 
       <header className="atlas-header">
-        <div>
+        <div className="atlas-header-left">
           <a
             href="https://www.instagram.com/stefn.arw/"
             target="_blank"
@@ -342,12 +343,15 @@ export function AtlasExperience({ layout }: Props) {
             </span>
             <span className="wordmark-handle">@stefn.arw</span>
           </a>
-          <div className="atlas-header-sub">A map of light</div>
+          <div className="atlas-header-meta">
+            <span className="atlas-header-count">
+              {photos.length} {photos.length === 1 ? "frame" : "frames"}
+            </span>
+            <span className="atlas-header-sep" aria-hidden="true" />
+            <span className="atlas-header-sub">A map of light</span>
+          </div>
         </div>
         <div className="atlas-header-right">
-          <span className="atlas-header-count">
-            {photos.length} {photos.length === 1 ? "frame" : "frames"}
-          </span>
           <Link href="/grid">Grid</Link>
         </div>
       </header>
@@ -401,7 +405,10 @@ export function AtlasExperience({ layout }: Props) {
           </div>
 
           {years.length > 0 ? (
-            <nav className="year-nav" aria-label="Jump to year">
+            <nav className="year-nav" aria-label="Timeline">
+              <span className="year-nav-label" aria-hidden="true">
+                Timeline
+              </span>
               <button
                 type="button"
                 className="year-nav-all"
@@ -427,28 +434,35 @@ export function AtlasExperience({ layout }: Props) {
             onFocusChapter={(index) => cameraApiRef.current?.focusChapter(index)}
           />
 
-          {hovered ? (
-            <div className="hover-card" aria-live="polite">
-              <div className="hover-card-kicker">
-                <span>{hovered.dateLabel}</span>
-                <span>No. {String(hovered.order + 1).padStart(3, "0")}</span>
+          {cameraPanelPhoto ? (
+            <aside className="camera-panel" aria-label="Camera settings">
+              <div className="camera-panel-kicker">
+                <span>{cameraPanelPhoto.dateLabel}</span>
+                <span>
+                  No. {String(cameraPanelPhoto.order + 1).padStart(3, "0")}
+                </span>
               </div>
-              {hovered.title ? (
-                <h2 className="hover-card-title">{hovered.title}</h2>
+              {cameraPanelPhoto.title ? (
+                <h2 className="camera-panel-title">{cameraPanelPhoto.title}</h2>
               ) : null}
-              <p className="hover-card-line">
-                {cameraExif(hovered) || "Camera unknown"}
+              <p className="camera-panel-line camera-panel-line--primary">
+                {cameraExif(cameraPanelPhoto) || "Camera unknown"}
               </p>
-              {hovered.exif.lens ? (
-                <p className="hover-card-line">{hovered.exif.lens}</p>
+              {cameraPanelPhoto.exif.lens ? (
+                <p className="camera-panel-line">
+                  {cameraPanelPhoto.exif.lens}
+                </p>
               ) : null}
-              <p className="hover-card-line">
-                {fullExif(hovered) || "Settings unavailable"}
+              <p className="camera-panel-line">
+                {fullExif(cameraPanelPhoto) || "Settings unavailable"}
               </p>
-              <p className="hover-card-line">
-                {formatDimensions(hovered.width, hovered.height)}
+              <p className="camera-panel-line camera-panel-line--secondary">
+                {formatDimensions(
+                  cameraPanelPhoto.width,
+                  cameraPanelPhoto.height,
+                )}
               </p>
-            </div>
+            </aside>
           ) : null}
         </>
       ) : null}
