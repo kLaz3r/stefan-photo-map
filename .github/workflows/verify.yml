@@ -36,6 +36,9 @@ jobs:
       - name: Test atlas camera
         run: pnpm camera:test
 
+      - name: Test photo resolution tiers
+        run: pnpm tiers:test
+
       - name: Typecheck
         run: pnpm typecheck
 

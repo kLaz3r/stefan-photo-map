@@ -17,7 +17,8 @@
     "photos:prune": "tsx scripts/generate-photos.ts --prune",
     "photos:test": "tsx scripts/test-incremental.ts",
     "layout:test": "tsx scripts/test-layout.ts",
-    "camera:test": "tsx scripts/test-camera.ts"
+    "camera:test": "tsx scripts/test-camera.ts",
+    "tiers:test": "tsx scripts/test-tiers.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

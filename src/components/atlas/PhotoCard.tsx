@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { LayoutPhoto } from "@/types/photo";
-import type { ImageTierName } from "@/lib/atlas/image-config";
+import { selectPhotoTier, type PhotoTier } from "@/lib/atlas/photo-tier";
 import { loadPhotoTexture } from "@/lib/atlas/textures";
 
 const SHADOW_PADDING = 12;
@@ -84,59 +84,14 @@ type PhotoCardProps = {
   onHover: (photo: LayoutPhoto | null) => void;
 };
 
-type CardTier = ImageTierName | "blur";
-
-const TIER_ORDER: CardTier[] = ["blur", "thumb", "medium", "large", "full"];
-
-// Upper resolution (in device pixels) for each tier. Upgrades happen as soon
-// as the next tier is needed, but downgrades require dropping well below the
-// boundary so a pinch hovering around a threshold can't thrash between tiers.
-const TIER_MAX_PIXELS: Record<CardTier, number> = {
-  blur: 64,
-  thumb: 300,
-  medium: 900,
-  large: 1700,
-  full: Number.POSITIVE_INFINITY,
-};
-const TIER_DOWNGRADE_RATIO = 0.7;
-
-function selectTier(needed: number, current: CardTier | null): CardTier {
-  if (current === null) {
-    if (needed < TIER_MAX_PIXELS.blur) return "blur";
-    if (needed < TIER_MAX_PIXELS.thumb) return "thumb";
-    if (needed < TIER_MAX_PIXELS.medium) return "medium";
-    if (needed < TIER_MAX_PIXELS.large) return "large";
-    return "full";
-  }
-
-  let index = TIER_ORDER.indexOf(current);
-
-  while (
-    index < TIER_ORDER.length - 1 &&
-    needed >= TIER_MAX_PIXELS[TIER_ORDER[index]]
-  ) {
-    index += 1;
-  }
-
-  while (
-    index > 0 &&
-    needed <
-      TIER_MAX_PIXELS[TIER_ORDER[index - 1]] * TIER_DOWNGRADE_RATIO
-  ) {
-    index -= 1;
-  }
-
-  return TIER_ORDER[index];
-}
-
 type TextureState = {
   texture: THREE.Texture | null;
   // Tier of the texture currently bound to the shader.
-  boundTier: CardTier | null;
+  boundTier: PhotoTier | null;
   // Tier whose texture is currently being fetched, if any.
-  pendingTier: CardTier | null;
+  pendingTier: PhotoTier | null;
   // Tier whose fetch failed, so it isn't retried every few frames.
-  failedTier: CardTier | null;
+  failedTier: PhotoTier | null;
   request: number;
 };
 
@@ -308,7 +263,7 @@ export function PhotoCard({
     const needed = photo.w * zoom * dpr;
     const state = textureState.current;
     const referenceTier = state.pendingTier ?? state.boundTier;
-    const targetTier = selectTier(needed, referenceTier);
+    const targetTier = selectPhotoTier(needed, referenceTier);
 
     if (targetTier === state.failedTier) return;
 

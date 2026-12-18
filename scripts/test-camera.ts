@@ -76,6 +76,36 @@ function makeCamera() {
 }
 
 {
+  // Zooming around a screen point should keep the world point under the
+  // cursor fixed before layout clamping is applied.
+  const camera = makeCamera();
+  camera.targetX = 1800;
+  camera.targetY = -1200;
+  const screenX = 730;
+  const screenY = 260;
+  const worldBeforeX = camera.targetX + (screenX - camera.viewWidth / 2) / camera.targetZoom;
+  const worldBeforeY = camera.targetY - (screenY - camera.viewHeight / 2) / camera.targetZoom;
+
+  zoomAtScreenPoint(camera, screenX, screenY, 1.75);
+
+  const worldAfterX = camera.targetX + (screenX - camera.viewWidth / 2) / camera.targetZoom;
+  const worldAfterY = camera.targetY - (screenY - camera.viewHeight / 2) / camera.targetZoom;
+  assert.ok(Math.abs(worldAfterX - worldBeforeX) < 0.001);
+  assert.ok(Math.abs(worldAfterY - worldBeforeY) < 0.001);
+}
+
+{
+  const camera = makeCamera();
+  camera.targetZoom = camera.maxZoom;
+  zoomAtScreenPoint(camera, 500, 400, 2);
+  assert.equal(camera.targetZoom, camera.maxZoom);
+
+  camera.targetZoom = camera.minZoom;
+  zoomAtScreenPoint(camera, 500, 400, 0.5);
+  assert.equal(camera.targetZoom, camera.minZoom);
+}
+
+{
   const camera = makeCamera();
   fitAllCamera(camera, layout, 40);
   assert.ok(camera.targetZoom >= camera.minZoom);

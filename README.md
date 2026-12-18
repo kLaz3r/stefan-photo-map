@@ -11,9 +11,11 @@ Built with Next.js, React Three Fiber, Tailwind CSS, Sharp, and exifr.
 - Tailwind CSS 4
 - `yet-another-react-lightbox` for the full-screen viewer
 - Sharp + exifr for the image pipeline
-- Vercel for hosting (manual deploys)
+- Vercel for hosting (automatic deploys from `main`)
 
 ## Getting started
+
+Requires Node.js 22 and pnpm 10.33.
 
 ```bash
 pnpm install
@@ -50,28 +52,36 @@ pnpm photos:test
 
 # Verify layout invariants
 pnpm layout:test
+
+# Verify atlas camera and zoom math
+pnpm camera:test
+
+# Verify photo resolution-tier selection
+pnpm tiers:test
 ```
 
 When adding photos:
 
 1. Add the originals to `photos/`.
-2. Optionally run `pnpm photos:optimize` to recompress oversized JPEGs while preserving EXIF/XMP metadata. The untouched originals are backed up to `../stefan-photo-map-photos-backup` by default; pass `--backup <dir>` to choose another folder.
+2. Optionally run `pnpm photos:optimize` to recompress oversized JPEGs while preserving EXIF/XMP metadata. The untouched originals are backed up to `../stefan-photo-map-photos-backup` by default; pass `--backup <dir>` to choose another folder. Existing backups are never overwritten, so use a fresh backup folder if you re-run it.
 3. Run `pnpm photos:generate`.
 4. Commit `photos/`, `public/generated/`, `public/og.jpg`, `src/data/photos.manifest.json`, and `src/data/photos.generated.ts`.
-5. Deploy on Vercel manually.
+5. Push to `main`; Vercel deploys the latest commit automatically.
 
-The generator is hash-based. It hashes every source file and compares it with `src/data/photos.manifest.json`. Unchanged photos are skipped completely; only new, changed, or missing outputs are regenerated.
+The generator is hash-based. It hashes every source file and compares it with `src/data/photos.manifest.json`. Unchanged photos are skipped completely; only new, changed, or missing outputs are regenerated. Use `pnpm photos:generate -- --force` to regenerate all images, or `pnpm photos:generate -- --concurrency <n>` to change the number of image workers (default 4).
 
-Generated WebPs live in content-hashed folders:
+Generated WebPs live in content-hashed folders using the first 10 hex characters of the source hash:
 
 ```
-public/generated/photos/{id}/{source-hash}/thumb.webp
-public/generated/photos/{id}/{source-hash}/medium.webp
-public/generated/photos/{id}/{source-hash}/large.webp
-public/generated/photos/{id}/{source-hash}/full.webp
+public/generated/photos/{id}/{source-hash-prefix}/thumb.webp
+public/generated/photos/{id}/{source-hash-prefix}/medium.webp
+public/generated/photos/{id}/{source-hash-prefix}/large.webp
+public/generated/photos/{id}/{source-hash-prefix}/full.webp
 ```
 
-A changed photograph gets a new hash folder, so immutable caching stays safe. The old hash folder for that photograph is removed automatically.
+The tiers are 256px `thumb`, 768px `medium`, 1536px `large`, and 2160px `full` (without enlarging smaller originals). A tiny 24px WebP is embedded as `blurDataURL`, and a dominant color is stored for the placeholder.
+
+A changed photograph gets a new hash folder, so immutable caching stays safe. The old hash folder for that photograph is removed automatically. Metadata-only overrides update the manifest and generated TypeScript without regenerating the image files.
 
 ## Metadata overrides
 
@@ -90,12 +100,14 @@ Use `src/data/photos.overrides.json` for captions, alt text, hidden photographs,
     "aperture": 1.8,
     "shutter": 0.004,
     "iso": 400,
-    "focalLength": 35
+    "focalLength": 35,
+    "focalLength35": 35,
+    "exposureCompensation": -0.3
   }
 }
 ```
 
-Keys can be the path relative to `photos/`, the filename, or the generated photo id.
+Keys can be the path relative to `photos/`, the filename, or the generated photo id. Supported fields are `date`, `title`, `alt`, `featured`, `hidden`, `camera`, `lens`, `aperture`, `shutter`, `iso`, `focalLength`, `focalLength35`, and `exposureCompensation`. Dates accept ISO-like or EXIF-style timestamps; dates created by `date` overrides use `dateSource: "manual"`.
 
 The pipeline extracts available EXIF automatically. Missing fields are simply omitted from the UI. Dates fall back through EXIF, XMP, filename date, file date, and finally manual override. File-date fallbacks are persisted in the manifest so they stay stable when a fresh clone changes file modification times.
 
@@ -114,7 +126,9 @@ If the Vercel project was already created with the Next.js preset or an Output D
 
 The build command runs the incremental generator first. Because generated assets and the manifest are committed, old photographs are skipped during the Vercel build. If a new photograph was committed without its generated outputs, Vercel generates only that delta.
 
-Set `NEXT_PUBLIC_SITE_URL` to the final production URL so canonical URLs, sitemap entries, and OpenGraph metadata use the correct domain.
+Pushes to `main` trigger a production deployment through the Vercel GitHub integration. The GitHub Actions workflow does not deploy; it only verifies the repository.
+
+Set `NEXT_PUBLIC_SITE_URL` to the final production URL so canonical URLs, sitemap entries, and OpenGraph metadata use the correct domain. The fallback is `https://stefan-photo-map.vercel.app`.
 
 `vercel.json` also sets immutable caching for `/generated/*`.
 
@@ -143,16 +157,17 @@ and coordinate the resulting force-push with anyone who has a clone.
 
 ## Verification
 
-An optional GitHub Actions workflow runs:
+The `Verify` GitHub Actions workflow (`.github/workflows/verify.yml`) runs on every push and pull request:
 
 ```bash
 pnpm photos:test
 pnpm photos:check
 pnpm layout:test
 pnpm camera:test
+pnpm tiers:test
 pnpm typecheck
 pnpm lint
 pnpm build
 ```
 
-It does not deploy. Vercel deployments remain manual.
+It does not deploy. Pushes to `main` are deployed automatically by Vercel.
