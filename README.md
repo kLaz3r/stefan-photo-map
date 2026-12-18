@@ -59,6 +59,9 @@ pnpm camera:test
 
 # Verify photo resolution-tier selection
 pnpm tiers:test
+
+# Verify timeline grouping and sessions
+pnpm timeline:test
 ```
 
 When adding photos:
@@ -146,6 +149,7 @@ There is intentionally no About or Contact page. The site is photographic.
 - `/grid/` is a fully static fallback and accessible index.
 - `/` contains a linked screen-reader index of every photograph with date and camera data.
 - The atlas supports keyboard panning and zooming, with camera movement clamped to the atlas bounds.
+- The bottom timeline navigates smoothly by year, month, day, and photography session.
 - The full-screen photo viewer supports arrow-key previous/next navigation, `Home`/`End` for first/last, `+`/`-` zoom, scroll/pinch zoom, and `Esc` to close.
 - `prefers-reduced-motion` disables CSS transitions and snaps camera movements instead of animating them.
 - If WebGL cannot start, an index link is shown.
@@ -167,6 +171,7 @@ pnpm photos:check
 pnpm layout:test
 pnpm camera:test
 pnpm tiers:test
+pnpm timeline:test
 pnpm typecheck
 pnpm lint
 pnpm build

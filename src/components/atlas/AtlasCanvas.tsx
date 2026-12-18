@@ -13,6 +13,7 @@ import {
   fitZoom,
   focusChapterCamera,
   focusLatestCamera,
+  focusPhotosCamera,
   focusRecentCamera,
   focusYearCamera,
   type AtlasCameraApi,
@@ -417,6 +418,10 @@ export default function AtlasCanvas({
         const chapter = layout.chapters[index];
         if (!chapter) return;
         focusChapterCamera(cameraState, layout, chapter, compact);
+        wake();
+      },
+      focusPhotos: (photoIds) => {
+        focusPhotosCamera(cameraState, layout, photoIds, compact);
         wake();
       },
       zoomBy: (factor) => {

@@ -18,7 +18,8 @@
     "photos:test": "tsx scripts/test-incremental.ts",
     "layout:test": "tsx scripts/test-layout.ts",
     "camera:test": "tsx scripts/test-camera.ts",
-    "tiers:test": "tsx scripts/test-tiers.ts"
+    "tiers:test": "tsx scripts/test-tiers.ts",
+    "timeline:test": "tsx scripts/test-timeline.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

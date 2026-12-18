@@ -14,6 +14,12 @@ import type { ReactNode } from "react";
 import type { AtlasLayout, LayoutPhoto } from "@/types/photo";
 import type { AtlasCameraApi, AtlasView } from "@/lib/atlas/camera";
 import { cameraExif, fullExif } from "@/lib/atlas/format";
+import {
+  buildAtlasTimeline,
+  type TimelineEntry,
+  type TimelineScale,
+} from "@/lib/atlas/timeline";
+import { AtlasTimeline } from "./AtlasTimeline";
 import { OverlayLabels } from "./OverlayLabels";
 import { Minimap } from "./Minimap";
 import { GalleryLightbox } from "./GalleryLightbox";
@@ -115,6 +121,10 @@ export function AtlasExperience({ layout }: Props) {
   const [hintVisible, setHintVisible] = useState(true);
   const [hoveredPhoto, setHoveredPhoto] = useState<LayoutPhoto | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState(-1);
+  const [timelineSelection, setTimelineSelection] = useState<{
+    scale: TimelineScale;
+    id: string;
+  } | null>(null);
   const [canvasFailed, setCanvasFailed] = useState(false);
 
   const latestPhoto = photos[photos.length - 1] ?? null;
@@ -239,13 +249,27 @@ export function AtlasExperience({ layout }: Props) {
     [updateHash],
   );
 
-  const years = useMemo(() => {
-    const values = new Set<number>();
-    layout.chapters.forEach((chapter) => {
-      if (chapter.year !== null) values.add(chapter.year);
-    });
-    return [...values].sort((a, b) => a - b);
-  }, [layout.chapters]);
+  const timeline = useMemo(() => buildAtlasTimeline(photos), [photos]);
+
+  const handleTimelineSelect = useCallback((entry: TimelineEntry) => {
+    setTimelineSelection({ scale: entry.scale, id: entry.id });
+    setHintVisible(false);
+    if (entry.scale === "year" && entry.year !== null) {
+      cameraApiRef.current?.focusYear(entry.year);
+    } else {
+      cameraApiRef.current?.focusPhotos(entry.photoIds);
+    }
+  }, []);
+
+  const handleFitAll = useCallback(() => {
+    setTimelineSelection(null);
+    cameraApiRef.current?.fitAll();
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setTimelineSelection(null);
+    cameraApiRef.current?.reset();
+  }, []);
 
   const lightboxOpen = lightboxIndex >= 0;
   const hovered = hoveredPhoto;
@@ -392,42 +416,25 @@ export function AtlasExperience({ layout }: Props) {
               className="control-button"
               aria-label="Fit the whole atlas"
               title="Fit the whole atlas"
-              onClick={() => cameraApiRef.current?.fitAll()}
+              onClick={handleFitAll}
             >
               <IconFit />
             </button>
             <button
               type="button"
               className="control-button control-button--wide"
-              onClick={() => cameraApiRef.current?.reset()}
+              onClick={handleReset}
             >
               Recent
             </button>
           </div>
 
-          {years.length > 0 ? (
-            <nav className="year-nav" aria-label="Timeline">
-              <span className="year-nav-label" aria-hidden="true">
-                Timeline
-              </span>
-              <button
-                type="button"
-                className="year-nav-all"
-                onClick={() => cameraApiRef.current?.fitAll()}
-              >
-                All
-              </button>
-              {years.map((year) => (
-                <button
-                  key={year}
-                  type="button"
-                  onClick={() => cameraApiRef.current?.focusYear(year)}
-                >
-                  {year}
-                </button>
-              ))}
-            </nav>
-          ) : null}
+          <AtlasTimeline
+            timeline={timeline}
+            selected={timelineSelection}
+            onSelect={handleTimelineSelect}
+            onFitAll={handleFitAll}
+          />
 
           <Minimap
             layout={layout}

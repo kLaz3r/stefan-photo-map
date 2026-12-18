@@ -39,6 +39,9 @@ jobs:
       - name: Test photo resolution tiers
         run: pnpm tiers:test
 
+      - name: Test interactive timeline
+        run: pnpm timeline:test
+
       - name: Typecheck
         run: pnpm typecheck
 

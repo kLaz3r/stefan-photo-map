@@ -3,6 +3,7 @@ import {
   clampCameraToLayout,
   createCameraState,
   fitAllCamera,
+  focusPhotosCamera,
   zoomAtScreenPoint,
 } from "../src/lib/atlas/camera";
 import type { AtlasLayout } from "../src/types/photo";
@@ -112,6 +113,29 @@ function makeCamera() {
   assert.ok(camera.targetZoom <= camera.maxZoom);
   assert.ok(Math.abs(camera.targetX - layout.width / 2) < 0.001);
   assert.ok(Math.abs(camera.targetY + layout.height / 2) < 0.001);
+}
+
+{
+  const photoLayout = {
+    ...layout,
+    photos: [
+      { id: "a", x: 1800, y: 1000, w: 340, h: 400 },
+      { id: "b", x: 2200, y: 1000, w: 340, h: 400 },
+    ],
+  } as unknown as AtlasLayout;
+  const camera = makeCamera();
+  focusPhotosCamera(camera, photoLayout, ["a"], false);
+  assert.ok(Math.abs(camera.targetX - 1970) < 0.001);
+  assert.ok(Math.abs(camera.targetY + 1200) < 0.001);
+  assert.ok(camera.targetZoom <= 1.1);
+
+  camera.targetX = 999;
+  camera.targetY = -999;
+  camera.targetZoom = 0.5;
+  focusPhotosCamera(camera, photoLayout, ["missing"], false);
+  assert.equal(camera.targetX, 999);
+  assert.equal(camera.targetY, -999);
+  assert.equal(camera.targetZoom, 0.5);
 }
 
 console.log("Atlas camera: all checks passed.");

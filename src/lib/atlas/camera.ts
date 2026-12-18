@@ -14,6 +14,7 @@ export type AtlasCameraApi = {
   focusLatest: () => void;
   focusYear: (year: number | null) => void;
   focusChapter: (index: number) => void;
+  focusPhotos: (photoIds: string[]) => void;
   zoomBy: (factor: number) => void;
   reset: () => void;
 };
@@ -327,6 +328,34 @@ export function focusYearCamera(
   if (!chapter) return;
 
   focusChapterCamera(camera, layout, chapter, compact);
+}
+
+export function focusPhotosCamera(
+  camera: CameraState,
+  layout: AtlasLayout,
+  photoIds: readonly string[],
+  compact: boolean,
+) {
+  if (photoIds.length === 0) return;
+  const wanted = new Set(photoIds);
+  const selected = layout.photos.filter((photo) => wanted.has(photo.id));
+  if (selected.length === 0) return;
+
+  // Large periods (a busy year or month) can span several chapters. Focus the
+  // start of the period at a readable zoom instead of pulling far back.
+  const cluster =
+    selected.length > 12
+      ? selected.slice(0, compact ? 4 : 6)
+      : selected;
+
+  setTargetFromBounds(
+    camera,
+    layout,
+    boundsForPhotos(cluster),
+    compact ? 26 : 64,
+    compact ? 86 : 72,
+    compact ? 0.95 : 1.1,
+  );
 }
 
 export function zoomAtScreenPoint(
